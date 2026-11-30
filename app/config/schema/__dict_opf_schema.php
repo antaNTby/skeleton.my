@@ -20,6 +20,7 @@ return array (
   ),
   'filter_fields' => 
   array (
+    0 => 'opf_type',
   ),
   'search_fields' => 
   array (

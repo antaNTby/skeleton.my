@@ -1,5 +1,5 @@
 <?php
-##OLD
+
 declare ( strict_types = 1 );
 
 namespace App\Utils\Schema;
@@ -60,8 +60,9 @@ final class TableSchema
             'relations'        => $this->hasRelations,
         ];
     }
+
     /**
-     * Подготавливает данные, фильтруя по полям и приводя типы
+     * Подготавливает данные перед записью в БД, отсекая лишние поля и приводя типы
      */
     public function prepareData( array $data ): array
     {
@@ -71,8 +72,9 @@ final class TableSchema
 
         return $this->castFields( $data );
     }
+
     /**
-     * Приводит значения полей к нужным типам
+     * Приводит значения полей к SQL-совместимым типам перед сохранением
      */
     public function castFields( array $data ): array
     {
@@ -101,7 +103,7 @@ final class TableSchema
     }
 
     /**
-     * Приведение типов для строки из SimplePdo (Collection, stdClass или array)
+     * Приведение типов для строки из SimplePdo (Collection, ActiveRecord, stdClass или array)
      */
     public function uncastRow( object | array | null $item ): object | array | null
     {
@@ -118,7 +120,8 @@ final class TableSchema
                 }
                 $item[$key] = $this->castValueToPhp( $item[$key], $targetType );
             } else {
-                if ( !property_exists( $item, $key ) || $item->$key === null ) {
+                // isset($item->$key) сработает и для обычных свойств stdClass, и для магического __isset в ActiveRecord
+                if ( !isset( $item->$key ) ) {
                     continue;
                 }
                 $item->$key = $this->castValueToPhp( $item->$key, $targetType );
@@ -152,19 +155,4 @@ final class TableSchema
             default => (string) $value,
         };
     }
-
-################## RELATIONS
-
-    // Внутри class TableSchema:
-
-    public function hasRelation( string $name ): bool
-    {
-        return isset( $this->relations[$name] );
-    }
-
-    public function getRelation( string $name ): ?array
-    {
-        return $this->relations[$name] ?? null;
-    }
-
 }

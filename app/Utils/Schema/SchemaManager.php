@@ -326,6 +326,7 @@ class SchemaManager
             throw $e;
         }
     }
+
     private function detectPhpType( string $sqlType ): string
     {
         $sqlType = strtolower( $sqlType );
@@ -344,14 +345,17 @@ class SchemaManager
 
         return 'string';
     }
+
     private function getPhpCachePath( string $tableName ): string
     {
         return $this->cacheDir . DIRECTORY_SEPARATOR . $tableName . '_schema.php';
     }
+
     private function getJsonCachePath( string $tableName ): string
     {
         return $this->cacheDir . DIRECTORY_SEPARATOR . $tableName . '_schema.json';
     }
+
     private function ensureCacheDir(): void
     {
         if ( !is_dir( $this->cacheDir ) && !@mkdir( $this->cacheDir, 0777, true ) && !is_dir( $this->cacheDir ) ) {
