@@ -75,6 +75,7 @@ class SchemaManager
      *
      * @param bool $preserveCustom Сохранять ли ручные правки (displayed_fields, filter_fields и др.) из существующего файла
      */
+
     public function syncTable(
         string $tableName,
         string $primaryKey = 'id',
@@ -118,29 +119,32 @@ class SchemaManager
             $fieldTypes[$fieldName] = $this->detectPhpType( $typeRaw );
         }
 
-        // Слияние с существующими ручными настройками (удаляем только несуществующие в БД колонки)
+        // Если схема уже была на диске — сохраняем ручные галочки из визуализатора
         if ( $existingSchema !== null ) {
             $displayedFields = $this->filterExistingFields( $existingSchema->displayedFields, $fields );
             $filterFields    = $this->filterExistingFields( $existingSchema->filterFields, $fields );
             $searchFields    = $this->filterExistingFields( $existingSchema->searchFields, $fields );
             $sortFields      = $this->filterExistingFields( $existingSchema->sortFields, $fields );
-            // $mergedRelations = array_merge( $existingSchema->relations, $relations );
         } else {
+            // Первичное заполнение по правилам:
+            // 1. displayedFields — все поля
             $displayedFields = $fields;
-            $filterFields    = $fields;
-            $searchFields    = $fields;
-            $sortFields      = $fields;
-            // $mergedRelations = $relations;
+
+            // 2. filterFields — только числовые поля (int, float)
+            $filterFields = array_values( array_filter(
+                $fields,
+                fn( string $field ): bool => in_array( $fieldTypes[$field] ?? '', ['int', 'float'], true )
+            ) );
+
+            // 3. searchFields — только текстовые поля (string)
+            $searchFields = array_values( array_filter(
+                $fields,
+                fn( string $field ): bool => ( $fieldTypes[$field] ?? '' ) === 'string'
+            ) );
+
+            // 4. sortFields — только поля 'sort_order' и 'id' (если они есть в таблице)
+            $sortFields = array_values( array_intersect( $fields, ['id', 'sort_order'] ) );
         }
-
-// Внутри syncTable() перед созданием new TableSchema(...):
-        $autoRelations = $this->detectDbRelations( $tableName );
-
-        $mergedRelations = array_replace_recursive(
-            $autoRelations,
-            $existingSchema?->relations ?? [],
-            $relations
-        );
 
         $schema = new TableSchema(
             tableName: $tableName,

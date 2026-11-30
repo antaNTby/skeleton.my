@@ -23,42 +23,32 @@ return array (
   array (
     0 => 'id',
     1 => 'seller_id',
-    2 => 'total_amount',
-    3 => 'currency',
-    4 => 'description',
-    5 => 'created_at',
-    6 => 'updated_at',
+    2 => 'buyer_id',
+    3 => 'status',
+    4 => 'total_amount',
+    5 => 'currency',
+    6 => 'description',
+    7 => 'created_at',
+    8 => 'updated_at',
   ),
   'filter_fields' => 
-  array (
-    0 => 'seller_id',
-    1 => 'buyer_id',
-    2 => 'status',
-    3 => 'total_amount',
-    4 => 'currency',
-    5 => 'description',
-    6 => 'created_at',
-    7 => 'updated_at',
-  ),
-  'search_fields' => 
   array (
     0 => 'id',
     1 => 'seller_id',
     2 => 'buyer_id',
-    3 => 'currency',
-    4 => 'description',
-    5 => 'created_at',
-    6 => 'updated_at',
+    3 => 'total_amount',
+  ),
+  'search_fields' => 
+  array (
+    0 => 'status',
+    1 => 'currency',
+    2 => 'description',
+    3 => 'created_at',
+    4 => 'updated_at',
   ),
   'sort_fields' => 
   array (
     0 => 'id',
-    1 => 'seller_id',
-    2 => 'buyer_id',
-    3 => 'currency',
-    4 => 'description',
-    5 => 'created_at',
-    6 => 'updated_at',
   ),
   'field_types' => 
   array (

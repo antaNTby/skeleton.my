@@ -17,17 +17,26 @@ return array (
   ),
   'displayed_fields' => 
   array (
+    0 => 'id',
+    1 => 'short_name',
+    2 => 'full_name',
+    3 => 'custom_name',
+    4 => 'opf_type',
   ),
   'filter_fields' => 
   array (
-    0 => 'opf_type',
+    0 => 'id',
   ),
   'search_fields' => 
   array (
     0 => 'short_name',
+    1 => 'full_name',
+    2 => 'custom_name',
+    3 => 'opf_type',
   ),
   'sort_fields' => 
   array (
+    0 => 'id',
   ),
   'field_types' => 
   array (

@@ -37,36 +37,20 @@ return array (
   array (
     0 => 'id',
     1 => 'company_id',
-    2 => 'address_type',
-    3 => 'address_text',
-    4 => 'phone',
-    5 => 'email',
-    6 => 'other',
-    7 => 'contact_person',
-    8 => 'is_primary',
-    9 => 'note',
   ),
   'search_fields' => 
   array (
-    0 => 'id',
-    1 => 'company_id',
-    2 => 'address_type',
-    3 => 'address_text',
-    4 => 'phone',
-    5 => 'email',
-    6 => 'contact_person',
-    7 => 'is_primary',
-    8 => 'note',
+    0 => 'address_type',
+    1 => 'address_text',
+    2 => 'phone',
+    3 => 'email',
+    4 => 'other',
+    5 => 'contact_person',
+    6 => 'note',
   ),
   'sort_fields' => 
   array (
     0 => 'id',
-    1 => 'company_id',
-    2 => 'email',
-    3 => 'other',
-    4 => 'contact_person',
-    5 => 'is_primary',
-    6 => 'note',
   ),
   'field_types' => 
   array (

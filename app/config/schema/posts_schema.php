@@ -26,26 +26,17 @@ return array (
   'filter_fields' => 
   array (
     0 => 'id',
-    1 => 'title',
-    2 => 'content',
-    3 => 'created_at',
-    4 => 'updated_at',
   ),
   'search_fields' => 
   array (
-    0 => 'id',
-    1 => 'title',
-    2 => 'content',
-    3 => 'created_at',
-    4 => 'updated_at',
+    0 => 'title',
+    1 => 'content',
+    2 => 'created_at',
+    3 => 'updated_at',
   ),
   'sort_fields' => 
   array (
     0 => 'id',
-    1 => 'title',
-    2 => 'content',
-    3 => 'created_at',
-    4 => 'updated_at',
   ),
   'field_types' => 
   array (

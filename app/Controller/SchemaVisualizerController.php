@@ -108,6 +108,12 @@ class SchemaVisualizerController
         $this->smarty->display( 'dev/schema_diagram.tpl.html' );
     }
 
+    public function clearSchemasCache(): void
+    {
+        $this->schemaManager->clearCache();
+        Flight::redirect( '/dev/schema-map?cleared=1' );
+    }
+
     /**
      * POST /dev/schema-map/sync
      */
