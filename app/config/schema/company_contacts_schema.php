@@ -37,16 +37,17 @@ return array (
   array (
     0 => 'id',
     1 => 'company_id',
+    2 => 'address_type',
+    3 => 'is_primary',
   ),
   'search_fields' => 
   array (
-    0 => 'address_type',
-    1 => 'address_text',
-    2 => 'phone',
-    3 => 'email',
-    4 => 'other',
-    5 => 'contact_person',
-    6 => 'note',
+    0 => 'address_text',
+    1 => 'phone',
+    2 => 'email',
+    3 => 'other',
+    4 => 'contact_person',
+    5 => 'note',
   ),
   'sort_fields' => 
   array (
@@ -77,6 +78,30 @@ return array (
     'contact_person' => 'varchar(255)',
     'is_primary' => 'tinyint(1)',
     'note' => 'varchar(255)',
+  ),
+  'comments' => 
+  array (
+    'company_id' => 'Ссылка на организацию',
+    'address_text' => 'Полный адрес текстом',
+    'phone' => 'Телефон для связи',
+    'email' => 'Электронная почта',
+    'other' => 'Прочие данные',
+    'contact_person' => 'ФИО ответственного лица',
+    'is_primary' => 'Является ли контакт основным',
+    'note' => 'Примечание',
+  ),
+  'defaults' => 
+  array (
+    'id' => NULL,
+    'company_id' => NULL,
+    'address_type' => 'legal',
+    'address_text' => NULL,
+    'phone' => 'Н/Д',
+    'email' => 'Н/Д',
+    'other' => 'Н/Д',
+    'contact_person' => NULL,
+    'is_primary' => '0',
+    'note' => NULL,
   ),
   'relations' => true,
 );

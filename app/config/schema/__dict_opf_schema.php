@@ -26,13 +26,13 @@ return array (
   'filter_fields' => 
   array (
     0 => 'id',
+    1 => 'opf_type',
   ),
   'search_fields' => 
   array (
     0 => 'short_name',
     1 => 'full_name',
     2 => 'custom_name',
-    3 => 'opf_type',
   ),
   'sort_fields' => 
   array (
@@ -53,6 +53,17 @@ return array (
     'full_name' => 'varchar(500)',
     'custom_name' => 'varchar(1000)',
     'opf_type' => 'enum(\'commercial\',\'non-commercial\')',
+  ),
+  'comments' => 
+  array (
+  ),
+  'defaults' => 
+  array (
+    'id' => NULL,
+    'short_name' => NULL,
+    'full_name' => NULL,
+    'custom_name' => NULL,
+    'opf_type' => NULL,
   ),
   'relations' => true,
 );

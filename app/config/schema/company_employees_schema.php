@@ -41,6 +41,8 @@ return array (
   array (
     0 => 'id',
     1 => 'company_id',
+    2 => 'gender',
+    3 => 'is_active',
   ),
   'search_fields' => 
   array (
@@ -50,9 +52,8 @@ return array (
     3 => 'name_nom',
     4 => 'name_gen',
     5 => 'reason',
-    6 => 'gender',
-    7 => 'credits',
-    8 => 'note',
+    6 => 'credits',
+    7 => 'note',
   ),
   'sort_fields' => 
   array (
@@ -87,6 +88,35 @@ return array (
     'credits' => 'varchar(1000)',
     'is_active' => 'tinyint(1)',
     'note' => 'varchar(255)',
+  ),
+  'comments' => 
+  array (
+    'company_id' => 'Ссылка на организацию',
+    'unp' => 'УНП организации для документов',
+    'title_nom' => 'Должность (Им. падеж)',
+    'title_gen' => 'Должность (Род. падеж)',
+    'name_nom' => 'ФИО (Им. падеж)',
+    'name_gen' => 'ФИО (Род. падеж)',
+    'reason' => 'Основание полномочий',
+    'gender' => 'Пол',
+    'credits' => 'Контактные данные сотрудника',
+    'is_active' => 'Действующий ли руководитель',
+    'note' => 'Примечание',
+  ),
+  'defaults' => 
+  array (
+    'id' => NULL,
+    'company_id' => NULL,
+    'unp' => NULL,
+    'title_nom' => 'Директор',
+    'title_gen' => 'Директора',
+    'name_nom' => NULL,
+    'name_gen' => NULL,
+    'reason' => 'Устава',
+    'gender' => NULL,
+    'credits' => NULL,
+    'is_active' => '1',
+    'note' => NULL,
   ),
   'relations' => true,
 );

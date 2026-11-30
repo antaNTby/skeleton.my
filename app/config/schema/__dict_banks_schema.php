@@ -34,6 +34,7 @@ return array (
   'filter_fields' => 
   array (
     0 => 'id',
+    1 => 'is_deprecated',
   ),
   'search_fields' => 
   array (
@@ -72,6 +73,21 @@ return array (
     'website' => 'varchar(255)',
     'is_deprecated' => 'tinyint(1)',
     'note' => 'text',
+  ),
+  'comments' => 
+  array (
+  ),
+  'defaults' => 
+  array (
+    'id' => NULL,
+    'bank_name' => NULL,
+    'bic_code' => NULL,
+    'unp' => NULL,
+    'address' => NULL,
+    'phone_fax' => NULL,
+    'website' => NULL,
+    'is_deprecated' => '0',
+    'note' => NULL,
   ),
   'relations' => false,
 );

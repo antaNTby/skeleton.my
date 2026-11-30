@@ -39,6 +39,8 @@ return array (
   array (
     0 => 'id',
     1 => 'company_id',
+    2 => 'is_primary',
+    3 => 'is_active',
   ),
   'search_fields' => 
   array (
@@ -47,8 +49,6 @@ return array (
     2 => 'bank_name',
     3 => 'currency',
     4 => 'note',
-    5 => 'created_at',
-    6 => 'updated_at',
   ),
   'sort_fields' => 
   array (
@@ -81,6 +81,28 @@ return array (
     'note' => 'varchar(255)',
     'created_at' => 'timestamp',
     'updated_at' => 'timestamp',
+  ),
+  'comments' => 
+  array (
+    'company_id' => 'Ссылка на компанию. NULL - если компания удалена',
+    'iban' => 'IBAN',
+    'bic' => 'BIC',
+    'bank_name' => 'Название банка',
+    'note' => 'Примечание к счету',
+  ),
+  'defaults' => 
+  array (
+    'id' => NULL,
+    'company_id' => NULL,
+    'iban' => NULL,
+    'bic' => NULL,
+    'bank_name' => NULL,
+    'currency' => 'BYN',
+    'is_primary' => '0',
+    'is_active' => '1',
+    'note' => NULL,
+    'created_at' => 'CURRENT_TIMESTAMP',
+    'updated_at' => 'CURRENT_TIMESTAMP',
   ),
   'relations' => true,
 );

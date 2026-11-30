@@ -47,19 +47,16 @@ return array (
     1 => 'order_id',
     2 => 'seller_id',
     3 => 'buyer_id',
-    4 => 'amount',
+    4 => 'status',
+    5 => 'amount',
   ),
   'search_fields' => 
   array (
     0 => 'number',
-    1 => 'status',
-    2 => 'currency',
-    3 => 'payment_terms',
-    4 => 'due_date',
-    5 => 'notes',
-    6 => 'file_path',
-    7 => 'created_at',
-    8 => 'updated_at',
+    1 => 'currency',
+    2 => 'payment_terms',
+    3 => 'notes',
+    4 => 'file_path',
   ),
   'sort_fields' => 
   array (
@@ -98,6 +95,30 @@ return array (
     'file_path' => 'varchar(500)',
     'created_at' => 'timestamp',
     'updated_at' => 'timestamp',
+  ),
+  'comments' => 
+  array (
+    'number' => 'Номер счёта: MMDD-order_id-invoice_id',
+    'seller_id' => 'Продавец',
+    'buyer_id' => 'Покупатель',
+    'file_path' => 'Путь к PDF файлу',
+  ),
+  'defaults' => 
+  array (
+    'id' => NULL,
+    'number' => NULL,
+    'order_id' => NULL,
+    'seller_id' => NULL,
+    'buyer_id' => NULL,
+    'status' => 'draft',
+    'amount' => NULL,
+    'currency' => 'BYN',
+    'payment_terms' => NULL,
+    'due_date' => NULL,
+    'notes' => NULL,
+    'file_path' => NULL,
+    'created_at' => 'CURRENT_TIMESTAMP',
+    'updated_at' => 'CURRENT_TIMESTAMP',
   ),
   'relations' => true,
 );

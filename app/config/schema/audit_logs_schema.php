@@ -37,7 +37,6 @@ return array (
     0 => 'table_name',
     1 => 'record_id',
     2 => 'action',
-    3 => 'created_at',
   ),
   'sort_fields' => 
   array (
@@ -62,6 +61,19 @@ return array (
     'user_id' => 'bigint unsigned',
     'payload' => 'json',
     'created_at' => 'datetime',
+  ),
+  'comments' => 
+  array (
+  ),
+  'defaults' => 
+  array (
+    'id' => NULL,
+    'table_name' => NULL,
+    'record_id' => NULL,
+    'action' => NULL,
+    'user_id' => '0',
+    'payload' => NULL,
+    'created_at' => NULL,
   ),
   'relations' => true,
 );

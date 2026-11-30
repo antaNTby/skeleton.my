@@ -1,18 +1,44 @@
 {foreach $table.fields as $field}
   <tr class="">
+
     <td class="ps-3 py-1">
-        {$field|escape}
-        {if $field === $table.primaryKey}
-        <span class="badge text-bg-warning ms-1" title="Primary Key">PK</span>
-        {/if}
-        {if isset($table.fkColumns[$field])}
-        {if $table.fkColumns[$field] === 'foreign_key'}
-        <span class="badge text-bg-primary ms-1" title="Строгий FOREIGN KEY">FK</span>
-        {else}
-        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle ms-1" title="Неявная связь *_id">ID</span>
-        {/if}
+        {assign var="fieldComment" value=$table.comments[$field]|default:''}
+        {assign var="fieldDefault" value=$table.defaults[$field]|default:null}
+
+        <div class="d-flex align-items-center flex-wrap gap-1">
+            <span {if $fieldComment !== '' || $fieldDefault !== null}
+                      title="{if $fieldComment !== ''}{$fieldComment|escape}{/if}{if $fieldComment !== '' && $fieldDefault !== null} | {/if}{if $fieldDefault !== null}Default: {$fieldDefault|escape}{/if}"
+                      style="cursor: help; border-bottom: 1px dotted #94a3b8;"
+                  {/if}>
+                {$field|escape}
+            </span>
+
+            {if $field === $table.primaryKey}
+                <span class="badge text-bg-warning" title="Primary Key">PK</span>
+            {/if}
+            {if isset($table.fkColumns[$field])}
+                {if $table.fkColumns[$field] === 'foreign_key'}
+                    <span class="badge text-bg-primary" title="Строгий FOREIGN KEY">FK</span>
+                {else}
+                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle" title="Неявная связь *_id">ID</span>
+                {/if}
+            {/if}
+        </div>
+
+        {if $fieldComment !== '' || $fieldDefault !== null}
+            <div class="text-body-secondary font-sans-serif" style="font-size: 0.72rem; line-height: 1.25;">
+                {if $fieldComment !== ''}
+                    <span>{$fieldComment|escape}</span>
+                {/if}
+                {if $fieldDefault !== null}
+                    <span class="badge text-bg-light border text-body-secondary font-monospace ms-1" style="font-size: 0.65rem;">
+                        def: {if $fieldDefault === ''}''{else}{$fieldDefault|escape}{/if}
+                    </span>
+                {/if}
+            </div>
         {/if}
     </td>
+
 
     <td class="py-1 user-select-none  text-end text-nowrap">
         <span class="fw-semibold text-body">{$table.fieldTypes[$field]|default:'mixed'|escape}</span>

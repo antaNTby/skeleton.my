@@ -95,7 +95,8 @@ class SchemaManager
         // Читаем старую схему до запроса к БД, чтобы сохранить ручные правки
         $existingSchema = $preserveCustom ? $this->loadFromCache( $tableName ) : null;
 
-        $columns = $this->db->fetchAll( "DESCRIBE `{$tableName}`" );
+// Внутри SchemaManager::syncTable():
+        $columns = $this->db->fetchAll( "SHOW FULL COLUMNS FROM `{$tableName}`" );
 
         if ( empty( $columns ) ) {
             throw new RuntimeException( "Table '{$tableName}' not found or has no columns." );
@@ -104,6 +105,8 @@ class SchemaManager
         $fields     = [];
         $fieldTypes = [];
         $sqlTypes   = [];
+        $comments   = [];
+        $defaults   = [];
         $detectedPk = $primaryKey;
 
         foreach ( $columns as $column ) {
@@ -117,6 +120,15 @@ class SchemaManager
             $fields[]               = $fieldName;
             $sqlTypes[$fieldName]   = $typeRaw;
             $fieldTypes[$fieldName] = $this->detectPhpType( $typeRaw );
+            // $comments[$fieldName]   = (string) ( $column['Comment'] ?? '' );
+
+// Стало (записываем только если комментарий реально задан в БД):
+            $comment = trim( (string) ( $column['Comment'] ?? '' ) );
+            if ( $comment !== '' ) {
+                $comments[$fieldName] = $comment;
+            }
+
+            $defaults[$fieldName] = $column['Default'] ?? null; // null, если DEFAULT NULL или нет значения по умолчанию
         }
 
         // Если схема уже была на диске — сохраняем ручные галочки из визуализатора
@@ -130,16 +142,28 @@ class SchemaManager
             // 1. displayedFields — все поля
             $displayedFields = $fields;
 
-            // 2. filterFields — только числовые поля (int, float)
+// 2. filterFields — числовые поля (int, float) + ENUM
             $filterFields = array_values( array_filter(
                 $fields,
-                fn( string $field ): bool => in_array( $fieldTypes[$field] ?? '', ['int', 'float'], true )
+                function ( string $field ) use ( $fieldTypes, $sqlTypes ): bool {
+                    $phpType = $fieldTypes[$field] ?? '';
+                    $sqlType = strtolower( $sqlTypes[$field] ?? '' );
+
+                    return in_array( $phpType, ['int', 'float', 'bool'], true ) || str_starts_with( $sqlType, 'enum' );
+                }
             ) );
 
-            // 3. searchFields — только текстовые поля (string)
+// 3. searchFields — только текстовые поля (char, varchar, text), без дат и без ENUM
             $searchFields = array_values( array_filter(
                 $fields,
-                fn( string $field ): bool => ( $fieldTypes[$field] ?? '' ) === 'string'
+                function ( string $field ) use ( $fieldTypes, $sqlTypes ): bool {
+                    if ( ( $fieldTypes[$field] ?? '' ) !== 'string' ) {
+                        return false;
+                    }
+                    $sqlType = strtolower( $sqlTypes[$field] ?? '' );
+
+                    return str_contains( $sqlType, 'char' ) || str_contains( $sqlType, 'text' );
+                }
             ) );
 
             // 4. sortFields — только поля 'sort_order' и 'id' (если они есть в таблице)
@@ -156,6 +180,8 @@ class SchemaManager
             sortFields: $sortFields,
             fieldTypes: $fieldTypes,
             sqlTypes: $sqlTypes,
+            comments: $comments,
+            defaults: $defaults,
             hasRelations: $this->relationManager->hasRelations( $tableName ),
         );
 

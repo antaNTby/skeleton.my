@@ -41,10 +41,6 @@ return array (
     0 => 'token_hash',
     1 => 'user_agent',
     2 => 'created_ip',
-    3 => 'expires_at',
-    4 => 'created_at',
-    5 => 'last_used_at',
-    6 => 'rotated_at',
   ),
   'sort_fields' => 
   array (
@@ -73,6 +69,21 @@ return array (
     'created_at' => 'timestamp',
     'last_used_at' => 'timestamp',
     'rotated_at' => 'datetime',
+  ),
+  'comments' => 
+  array (
+  ),
+  'defaults' => 
+  array (
+    'id' => NULL,
+    'user_id' => NULL,
+    'token_hash' => NULL,
+    'user_agent' => NULL,
+    'created_ip' => NULL,
+    'expires_at' => NULL,
+    'created_at' => 'CURRENT_TIMESTAMP',
+    'last_used_at' => 'CURRENT_TIMESTAMP',
+    'rotated_at' => NULL,
   ),
   'relations' => true,
 );

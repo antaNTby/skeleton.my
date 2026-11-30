@@ -19,6 +19,8 @@ final class TableSchema
         public array           $sortFields = [],
         public readonly array  $fieldTypes = [],
         public readonly array  $sqlTypes = [],
+        public readonly array  $comments = [],
+        public readonly array  $defaults = [],
         public readonly bool   $hasRelations = false,
     ) {
     }
@@ -38,6 +40,8 @@ final class TableSchema
             sortFields: array_values( $data['sort_fields'] ?? $fields ),
             fieldTypes: $data['field_types'] ?? [],
             sqlTypes: $data['sql_types'] ?? [],
+            comments: $data['comments'] ?? [],
+            defaults: $data['defaults'] ?? [],
             hasRelations: (bool) ( $data['relations'] ?? false ),
         );
     }
@@ -57,9 +61,12 @@ final class TableSchema
             'sort_fields'      => $this->sortFields,
             'field_types'      => $this->fieldTypes,
             'sql_types'        => $this->sqlTypes,
+            'comments'         => $this->comments,
+            'defaults'         => $this->defaults,
             'relations'        => $this->hasRelations,
         ];
     }
+    // ... остальные методы без изменений ...
 
     /**
      * Подготавливает данные перед записью в БД, отсекая лишние поля и приводя типы

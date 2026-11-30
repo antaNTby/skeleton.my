@@ -36,7 +36,9 @@ return array (
   'filter_fields' => 
   array (
     0 => 'id',
-    1 => 'login_count',
+    1 => 'is_active',
+    2 => 'login_count',
+    3 => 'role',
   ),
   'search_fields' => 
   array (
@@ -44,9 +46,6 @@ return array (
     1 => 'email',
     2 => 'password_hash',
     3 => 'password_raw',
-    4 => 'role',
-    5 => 'created_at',
-    6 => 'last_login',
   ),
   'sort_fields' => 
   array (
@@ -77,6 +76,22 @@ return array (
     'role' => 'enum(\'administrator\',\'user\',\'guest\')',
     'created_at' => 'timestamp',
     'last_login' => 'datetime',
+  ),
+  'comments' => 
+  array (
+  ),
+  'defaults' => 
+  array (
+    'id' => NULL,
+    'username' => NULL,
+    'email' => NULL,
+    'password_hash' => NULL,
+    'password_raw' => NULL,
+    'is_active' => '1',
+    'login_count' => '0',
+    'role' => 'user',
+    'created_at' => 'CURRENT_TIMESTAMP',
+    'last_login' => NULL,
   ),
   'relations' => true,
 );

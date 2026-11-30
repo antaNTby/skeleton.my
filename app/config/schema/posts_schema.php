@@ -31,8 +31,6 @@ return array (
   array (
     0 => 'title',
     1 => 'content',
-    2 => 'created_at',
-    3 => 'updated_at',
   ),
   'sort_fields' => 
   array (
@@ -53,6 +51,17 @@ return array (
     'content' => 'text',
     'created_at' => 'datetime',
     'updated_at' => 'datetime',
+  ),
+  'comments' => 
+  array (
+  ),
+  'defaults' => 
+  array (
+    'id' => NULL,
+    'title' => NULL,
+    'content' => NULL,
+    'created_at' => NULL,
+    'updated_at' => NULL,
   ),
   'relations' => false,
 );

@@ -36,15 +36,13 @@ return array (
     0 => 'id',
     1 => 'seller_id',
     2 => 'buyer_id',
-    3 => 'total_amount',
+    3 => 'status',
+    4 => 'total_amount',
   ),
   'search_fields' => 
   array (
-    0 => 'status',
-    1 => 'currency',
-    2 => 'description',
-    3 => 'created_at',
-    4 => 'updated_at',
+    0 => 'currency',
+    1 => 'description',
   ),
   'sort_fields' => 
   array (
@@ -73,6 +71,23 @@ return array (
     'description' => 'text',
     'created_at' => 'timestamp',
     'updated_at' => 'timestamp',
+  ),
+  'comments' => 
+  array (
+    'seller_id' => 'Компания-продавец',
+    'buyer_id' => 'Компания-покупатель',
+  ),
+  'defaults' => 
+  array (
+    'id' => NULL,
+    'seller_id' => NULL,
+    'buyer_id' => NULL,
+    'status' => 'draft',
+    'total_amount' => NULL,
+    'currency' => 'BYN',
+    'description' => NULL,
+    'created_at' => 'CURRENT_TIMESTAMP',
+    'updated_at' => 'CURRENT_TIMESTAMP',
   ),
   'relations' => true,
 );

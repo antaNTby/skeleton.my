@@ -47,6 +47,8 @@ class SchemaVisualizerController
                 'sortMap'      => array_flip( $schema->sortFields ),
                 'fieldTypes'   => $schema->fieldTypes,
                 'sqlTypes'     => $schema->sqlTypes,
+                'comments'     => $schema->comments,
+                'defaults'     => $schema->defaults,
                 'fkColumns'    => $fkColumns,
                 'hasRelations' => $schema->hasRelations,
                 'relations'    => $relations,
