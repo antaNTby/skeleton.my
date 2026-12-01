@@ -8,19 +8,19 @@
         <div class="d-flex align-items-center flex-wrap gap-1">
             <span {if $fieldComment !== '' || $fieldDefault !== null}
                       title="{if $fieldComment !== ''}{$fieldComment|escape}{/if}{if $fieldComment !== '' && $fieldDefault !== null} | {/if}{if $fieldDefault !== null}Default: {$fieldDefault|escape}{/if}"
-                      style="cursor: help; border-bottom: 1px dotted #94a3b8;"
+                      style="cursor: help;"
                   {/if}>
                 {$field|escape}
             </span>
 
             {if $field === $table.primaryKey}
-                <span class="badge text-bg-warning" title="Primary Key">PK</span>
+                <span class="badge text-bg-danger" title="Primary Key">PK</span>
             {/if}
             {if isset($table.fkColumns[$field])}
                 {if $table.fkColumns[$field] === 'foreign_key'}
                     <span class="badge text-bg-primary" title="Строгий FOREIGN KEY">FK</span>
                 {else}
-                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle" title="Неявная связь *_id">ID</span>
+                    <span class="badge text-bg-info" title="Неявная связь *_id">ID</span>
                 {/if}
             {/if}
         </div>
