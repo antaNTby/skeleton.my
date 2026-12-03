@@ -2,17 +2,33 @@
     {assign var=$key value=$value}
 {/foreach}
 
-<input 
-      type="text"
-      {* lang="en-US" *}
-      min="2000-12-01T08:30"
-      max="2099-06-30T16:30"
-class="smarty-control form-control text-end"
-id="{$controlName}{if $index|isset}[{$index}]{/if}" lang="ru-RU"
-data-type="date-time"
-name="{$controlName}{if $index|isset}[{$index}]{/if}"
-value="{$current_value}"
-placeholder="2000-04-26 11:11:11"
-{if $readonly|isset && $readonly}readonly{/if}
-{if $disabled|isset && $disabled}disabled{/if}
+{assign var="fieldId" value="`$controlName`{if $index|isset}[`$index`]{/if}"}
+{assign var="cleanValue" value=$current_value|default:''}
+{if $cleanValue|lower === 'current_timestamp' || $cleanValue|lower === 'current_timestamp()'}
+    {assign var="cleanValue" value=''}
+{/if}
+
+{if isset($label) && $label !== ''}
+    <label class="form-label small fw-semibold mb-1" for="{$fieldId}">
+        {$label|escape}
+        {if isset($required) && $required}<span class="text-danger">*</span>{/if}
+    </label>
+{/if}
+
+<input
+    type="text"
+    class="smarty-control form-control form-control-sm {$text_align|default:'text-end'}"
+    id="{$fieldId}"
+    name="{$fieldId}"
+    lang="ru-RU"
+    data-type="date-time"
+    value="{$cleanValue|escape}"
+    placeholder="{$placeholder|default:'ГГГГ-ММ-ДД ЧЧ:ММ:СС'|escape}"
+    {if $readonly|isset && $readonly}readonly="readonly"{/if}
+    {if $disabled|isset && $disabled}disabled="disabled"{/if}
+    {if isset($required) && $required}required="required"{/if}
 >
+
+{if isset($hint) && $hint !== '' && $hint !== ($label|default:'')}
+    <div class="form-text small">{$hint|escape}</div>
+{/if}

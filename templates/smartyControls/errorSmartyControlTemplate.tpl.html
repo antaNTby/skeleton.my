@@ -1,3 +1,6 @@
-<div class="d-flex justify-content-start border border-danger m-0 p-1 text-start align-items-center text-wrap text-danger bg-white" style="font-size:0.8rem; overflow: clip;border-style: dotted!important;" title="{$template_path}" data-bs-toggle="tooltip" data-bs-title="{$template_path} ERROR">
-{$controlName}[{$index}]<br>{$template}
+<div class="alert alert-danger py-1 px-2 small mb-2" role="alert">
+    <strong>SmartyControl:</strong> {$params.error_message|default:'Неизвестный тип контрола'|escape}
 </div>
+{* <div class="d-flex justify-content-start border border-danger m-0 p-1 text-start align-items-center text-wrap text-danger bg-white" style="font-size:0.8rem; overflow: clip;border-style: dotted!important;" title="{$template_path}" data-bs-toggle="tooltip" data-bs-title="{$template_path} ERROR">
+    {$controlName}[{$index}]<br>{$template}
+</div> *}

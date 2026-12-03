@@ -2,13 +2,27 @@
     {assign var=$key value=$value}
 {/foreach}
 
-<input 
-type="text"
-class="smarty-control form-control form-control-sm {$text_align}"
-id="{$controlName}{if $index|isset}[{$index}]{/if}" lang="ru-RU"
-name="{$controlName}{if $index|isset}[{$index}]{/if}"
-value="{$current_value|escape}"
-{if $readonly|isset && $readonly}readonly{/if}
-{if $disabled|isset && $disabled}disabled{/if}
+{assign var="fieldId" value="`$controlName`{if $index|isset}[`$index`]{/if}"}
 
-> 
+{if isset($label) && $label !== ''}
+    <label class="form-label small fw-semibold mb-1" for="{$fieldId}">
+        {$label|escape}
+        {if isset($required) && $required}<span class="text-danger">*</span>{/if}
+    </label>
+{/if}
+
+<input
+    type="text"
+    class="smarty-control form-control form-control-sm {$text_align|default:'text-start'}"
+    id="{$fieldId}"
+    name="{$fieldId}"
+    value="{$current_value|default:''|escape}"
+    {if isset($placeholder) && $placeholder !== ''}placeholder="{$placeholder|escape}"{/if}
+    {if $readonly|isset && $readonly}readonly="readonly"{/if}
+    {if $disabled|isset && $disabled}disabled="disabled"{/if}
+    {if isset($required) && $required}required="required"{/if}
+>
+
+{if isset($hint) && $hint !== '' && $hint !== ($label|default:'')}
+    <div class="form-text small">{$hint|escape}</div>
+{/if}

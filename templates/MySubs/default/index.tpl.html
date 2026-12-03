@@ -1,5 +1,16 @@
 {extends file='layout.tpl.html'}
 {block TITLE}Список записей — FlightPHP Skeleton{/block}
+{block DPT_TEST}
+<hr>
+<hr>
+{foreach $controls as $fieldName => $control}
+    <div class="mb-3">
+        {$control->render()}
+    </div>
+{/foreach}
+<hr>
+<hr>
+{/block}
 {block DPT}
 <div class="container py-4">
     <div class="d-flex justify-content-between align-items-center mb-3">

@@ -1,0 +1,89 @@
+{foreach $params as $key => $value}
+    {assign var=$key value=$value}
+{/foreach}
+
+{assign var="fieldId" value="`$controlName`{if $index|isset}[`$index`]{/if}"}
+{assign var="isDisabled" value=($disabled|isset && $disabled) || ($readonly|isset && $readonly)}
+
+{* Находим текст выбранного по умолчанию варианта *}
+{assign var="selectedLabel" value="-- Не выбрано --"}
+{if isset($options) && $options && isset($current_value) && $current_value !== null && $current_value !== ''}
+    {foreach $options as $val => $lbl}
+        {if (string)$current_value === (string)$val}
+            {assign var="selectedLabel" value=$lbl}
+            {break}
+        {/if}
+    {/foreach}
+{/if}
+
+{if isset($label) && $label !== ''}
+    <label class="form-label small fw-semibold mb-1" for="{$fieldId}_btn">
+        {$label|escape}
+        {if isset($required) && $required}<span class="text-danger">*</span>{/if}
+    </label>
+{/if}
+
+<div class="dropdown smarty-search-select" data-search-select>
+    {* Реальное значение для отправки формы *}
+    <input type="hidden"
+           class="smarty-control js-ss-value"
+           id="{$fieldId}"
+           name="{$fieldId}"
+           value="{$current_value|default:''|escape}"
+           {if isset($required) && $required}required="required"{/if}>
+
+    {* Кнопка, выглядящая точно как form-select form-select-sm *}
+    <button type="button"
+            id="{$fieldId}_btn"
+            class="form-select form-select-sm text-start text-truncate js-ss-toggle {if $selectedLabel === '-- Не выбрано --'}text-body-secondary{/if}"
+            data-bs-toggle="dropdown"
+            data-bs-auto-close="outside"
+            aria-expanded="false"
+            {if $isDisabled}disabled="disabled"{/if}>
+        {$selectedLabel|escape}
+    </button>
+
+    {if !$isDisabled}
+        <div class="dropdown-menu w-100 p-2 shadow-sm">
+            {* Поле живого поиска *}
+            <div class="mb-2">
+                <input type="search"
+                       class="form-control form-control-sm js-ss-search"
+                       placeholder="Поиск..."
+                       autocomplete="off">
+            </div>
+
+            {* Прокручиваемый список вариантов *}
+            <div class="list-group list-group-flush overflow-y-auto js-ss-list" style="max-height: 220px;">
+                {if !isset($required) || !$required}
+                    <button type="button"
+                            class="list-group-item list-group-item-action py-1 px-2 small text-body-secondary js-ss-option {if !isset($current_value) || $current_value === null || $current_value === ''}active{/if}"
+                            data-value=""
+                            data-label="-- Не выбрано --">
+                        -- Не выбрано --
+                    </button>
+                {/if}
+
+                {if isset($options) && $options}
+                    {foreach $options as $val => $lbl}
+                        {assign var="isSelected" value=(isset($current_value) && $current_value !== null && $current_value !== '' && (string)$current_value === (string)$val)}
+                        <button type="button"
+                                class="list-group-item list-group-item-action py-1 px-2 small js-ss-option {if $isSelected}active{/if}"
+                                data-value="{$val|escape}"
+                                data-label="{$lbl|escape}">
+                            {$lbl|escape}
+                        </button>
+                    {/foreach}
+                {/if}
+            </div>
+
+            <div class="text-center text-body-secondary small py-2 d-none js-ss-empty">
+                Ничего не найдено
+            </div>
+        </div>
+    {/if}
+</div>
+
+{if isset($hint) && $hint !== '' && $hint !== ($label|default:'')}
+    <div class="form-text small">{$hint|escape}</div>
+{/if}

@@ -1,20 +1,45 @@
-<select
- class="smarty-control form-select form-select-sm mb-3" aria-label="Select `{$controlName}`  value"
- id="{$controlName}{if $index|isset}[{$index}]{/if}"
- name="{$controlName}{if $index|isset}[{$index}]{/if}"
+{foreach $params as $key => $value}
+    {assign var=$key value=$value}
+{/foreach}
 
+{assign var="fieldId" value="`$controlName`{if $index|isset}[`$index`]{/if}"}
+{assign var="isDisabled" value=($disabled|isset && $disabled) || ($readonly|isset && $readonly)}
+
+{if isset($label) && $label !== ''}
+    <label class="form-label small fw-semibold mb-1" for="{$fieldId}">
+        {$label|escape}
+        {if isset($required) && $required}<span class="text-danger">*</span>{/if}
+    </label>
+{/if}
+
+<select
+    class="smarty-control form-select form-select-sm"
+    aria-label="Select {$controlName|escape} value"
+    id="{$fieldId}"
+    name="{$fieldId}"
+    {if $isDisabled}disabled="disabled"{/if}
+    {if isset($required) && $required}required="required"{/if}
 >
-    {* Если поле не является строго обязательным, выводим пустую опцию *}
-    {if isset($required) && !$required}
+    {if !isset($required) || !$required}
         <option value="">-- Не выбрано --</option>
     {/if}
 
-    {* Перебираем массив вариантов, подготовленный сервером *}
     {if isset($options) && $options}
         {foreach $options as $val => $lbl}
-            <option value="{$val|escape}" {if isset($current_value) && $current_value == $val}selected="selected"{/if}>
+            <option value="{$val|escape}"
+                {if isset($current_value) && $current_value !== null && $current_value !== '' && (string)$current_value === (string)$val}
+                    selected="selected"
+                {/if}>
                 {$lbl|escape}
             </option>
         {/foreach}
     {/if}
 </select>
+
+{if ($readonly|isset && $readonly) && !($disabled|isset && $disabled)}
+    <input type="hidden" name="{$fieldId}" value="{$current_value|default:''|escape}">
+{/if}
+
+{if isset($hint) && $hint !== '' && $hint !== ($label|default:'')}
+    <div class="form-text small">{$hint|escape}</div>
+{/if}

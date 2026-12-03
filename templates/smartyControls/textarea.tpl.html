@@ -1,11 +1,27 @@
 {foreach $params as $key => $value}
-{assign var=$key value=$value}
+    {assign var=$key value=$value}
 {/foreach}
-{* <input type="text" class="smarty-control form-control form-control-sm {$text_align}" id="{$controlName}{if $index|isset}[{$index}]{/if}" lang="ru-RU" name="{$controlName}{if $index|isset}[{$index}]{/if}" value="{$current_value|escape}" {if $readonly|isset && $readonly}readonly{/if} {if $disabled|isset && $disabled}disabled{/if}> *}
 
-<div class="form-floating">
-    <textarea class="form-control smarty-control" placeholder="Leave a comment here" id="{$controlName}{if $index|isset}[{$index}]{/if}" lang="ru-RU" name="{$controlName}{if $index|isset}[{$index}]{/if}">
-{$current_value} 
-  </textarea>
-    <label for="{$controlName}{if $index|isset}[{$index}]{/if}">{$controlName}</label>
-</div>
+{assign var="fieldId" value="`$controlName`{if $index|isset}[`$index`]{/if}"}
+
+{if isset($label) && $label !== ''}
+    <label class="form-label small fw-semibold mb-1" for="{$fieldId}">
+        {$label|escape}
+        {if isset($required) && $required}<span class="text-danger">*</span>{/if}
+    </label>
+{/if}
+
+<textarea
+    class="smarty-control form-control form-control-sm {$text_align|default:'text-start'}"
+    id="{$fieldId}"
+    name="{$fieldId}"
+    rows="{$rows|default:3}"
+    {if isset($placeholder) && $placeholder !== ''}placeholder="{$placeholder|escape}"{/if}
+    {if $readonly|isset && $readonly}readonly="readonly"{/if}
+    {if $disabled|isset && $disabled}disabled="disabled"{/if}
+    {if isset($required) && $required}required="required"{/if}
+>{if isset($current_value) && $current_value !== null}{if is_array($current_value)}{$current_value|json_encode:384|escape}{else}{$current_value|escape}{/if}{/if}</textarea>
+
+{if isset($hint) && $hint !== '' && $hint !== ($label|default:'')}
+    <div class="form-text small">{$hint|escape}</div>
+{/if}

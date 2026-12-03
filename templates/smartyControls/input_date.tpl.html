@@ -1,0 +1,31 @@
+{foreach $params as $key => $value}
+    {assign var=$key value=$value}
+{/foreach}
+
+{assign var="fieldId" value="`$controlName`{if $index|isset}[`$index`]{/if}"}
+{assign var="cleanValue" value=$current_value|default:''}
+{if $cleanValue|lower === 'current_timestamp' || $cleanValue|lower === 'current_timestamp()'}
+    {assign var="cleanValue" value=''}
+{/if}
+
+{if isset($label) && $label !== ''}
+    <label class="form-label small fw-semibold mb-1" for="{$fieldId}">
+        {$label|escape}
+        {if isset($required) && $required}<span class="text-danger">*</span>{/if}
+    </label>
+{/if}
+
+<input
+    type="date"
+    class="smarty-control form-control form-control-sm {$text_align|default:'text-end'}"
+    id="{$fieldId}"
+    name="{$fieldId}"
+    value="{$cleanValue|escape}"
+    {if $readonly|isset && $readonly}readonly="readonly"{/if}
+    {if $disabled|isset && $disabled}disabled="disabled"{/if}
+    {if isset($required) && $required}required="required"{/if}
+>
+
+{if isset($hint) && $hint !== '' && $hint !== ($label|default:'')}
+    <div class="form-text small">{$hint|escape}</div>
+{/if}

@@ -89,6 +89,16 @@ final class TableSchema
             if ( !isset( $this->fieldTypes[$key] ) || $value === null ) {
                 continue;
             }
+            // Пустая строка для числовых и дата/время колонок превращается в SQL NULL
+            $sqlType = strtolower( $this->sqlTypes[$key] ?? '' );
+            if ( $value === '' && (
+                in_array( $this->fieldTypes[$key], ['int', 'float', 'bool'], true )
+                || str_contains( $sqlType, 'date' )
+                || str_contains( $sqlType, 'time' )
+            ) ) {
+                $data[$key] = null;
+                continue;
+            }
 
             if ( $value instanceof DateTimeInterface ) {
                 $data[$key] = $value->format( 'Y-m-d H:i:s' );

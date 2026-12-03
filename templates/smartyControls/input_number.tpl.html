@@ -2,37 +2,29 @@
     {assign var=$key value=$value}
 {/foreach}
 
-<input 
-type="number" inputmode="numeric"
-class="smarty-control form-control form-control-sm font-monospace {$text_align}"
-id="{$controlName}{if $index|isset}[{$index}]{/if}"
-name="{$controlName}{if $index|isset}[{$index}]{/if}"
-{if $string_format|isset}
-value='{$current_value|string_format:"{$string_format}"}'
-{else}
-value="{$current_value}"
+{assign var="fieldId" value="`$controlName`{if $index|isset}[`$index`]{/if}"}
+
+{if isset($label) && $label !== ''}
+    <label class="form-label small fw-semibold mb-1" for="{$fieldId}">
+        {$label|escape}
+        {if isset($required) && $required}<span class="text-danger">*</span>{/if}
+    </label>
 {/if}
-inputmode="numeric" lang="en-US" step="any"
-{if $readonly|isset && $readonly}readonly disabled{/if}
-{if $positive_only|isset && $positive_only} min="0"{/if}
-> 
 
+<input
+    type="number"
+    class="smarty-control form-control form-control-sm {$text_align|default:'text-end'}"
+    id="{$fieldId}"
+    name="{$fieldId}"
+    value="{$current_value|default:''|escape}"
+    step="{$step|default:'any'}"
+    {if $positive_only|isset && $positive_only}min="0"{/if}
+    {if isset($placeholder) && $placeholder !== ''}placeholder="{$placeholder|escape}"{/if}
+    {if $readonly|isset && $readonly}readonly="readonly"{/if}
+    {if $disabled|isset && $disabled}disabled="disabled"{/if}
+    {if isset($required) && $required}required="required"{/if}
+>
 
-{* 
-{literal}
-<script nonce="{$nonce}">
-document.getElementById("{/literal}{$controlName}{if $index|isset}[{$index}]{/if}{literal}").addEventListener('blur', function () {
-    this.value = parseFloat(this.value).toLocaleString('en-US', {
-    style: 'currency', // Форматирование как валюты
-    currency: 'USD', // Валюта (например, USD, EUR, RUB)
-    minimumFractionDigits: 2, // Минимальное количество знаков после запятой
-    maximumFractionDigits: 4, // Максимальное количество знаков после запятой
-    useGrouping: true // Разделение тысяч (true - включено, false - отключено)
- }
-
-     );
-});
-</script>
-{/literal}
-
- *}
+{if isset($hint) && $hint !== '' && $hint !== ($label|default:'')}
+    <div class="form-text small">{$hint|escape}</div>
+{/if}
