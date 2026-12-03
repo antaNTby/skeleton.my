@@ -98,7 +98,7 @@ class MySubModel extends ActiveRecord
             $this->eq( $field, $value );
         }
 
-        // 3. Поиск (?search=...) по searchFields
+// 3. Поиск (?search=...) по searchFields (совместимо с flightphp/active-record v0.7.3)
         $search = trim( (string) ( $queryParams['search'] ?? '' ) );
         if ( $search !== '' && !empty( $schema->searchFields ) ) {
             $this->startWrap();
@@ -106,7 +106,7 @@ class MySubModel extends ActiveRecord
                 if ( $index === 0 ) {
                     $this->like( $field, "%{$search}%" );
                 } else {
-                    $this->or()->like( $field, "%{$search}%" );
+                    $this->orLike( $field, "%{$search}%" );
                 }
             }
             $this->endWrap();

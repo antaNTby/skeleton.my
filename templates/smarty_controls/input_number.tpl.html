@@ -2,7 +2,8 @@
     {assign var=$key value=$value}
 {/foreach}
 
-{assign var="fieldId" value="`$controlName`{if $index|isset}[`$index`]{/if}"}
+{assign var="baseName" value=$name|default:$controlName}
+{assign var="fieldId" value="`$baseName`{if $index|isset}[`$index`]{/if}"}
 
 {if isset($label) && $label !== ''}
     <label class="form-label small fw-semibold mb-1" for="{$fieldId}">

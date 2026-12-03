@@ -380,6 +380,7 @@ class SmartyControl
             if ( $field === $schema->primaryKey ) {
                 $overrides['controlType'] = 'input_number';
             }
+
             $controls[$field] = self::fromSchemaField(
                 schema: $schema,
                 fieldName: $field,
