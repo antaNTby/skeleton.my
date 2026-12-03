@@ -287,7 +287,7 @@ class SmartyControl
 
             return $this->smarty->fetch( $tplToRender, $data );
         } catch ( Throwable $e ) {
-            return '<div class='alert alert - danger py - 1small">Ошибка рендера контрола [{$this->controlName}]: {$e->getMessage()}";
+            return "<div class=\"alert alert - danger py - 1 small\">Ошибка рендера контрола [{$this->controlName}]: {$e->getMessage()}</div>";
         }
     }
     public function __toString(): string
@@ -304,16 +304,20 @@ class SmartyControl
         if ( !preg_match( "/^enum\((.*)\)$/i", $sqlType, $matches ) ) {
             return [];
         }
-        $values  = str_getcsv( $matches[1], ',', "'" );
+
+        $values  = str_getcsv( $matches[1], ',', "'", '' );
         $options = [];
+
         foreach ( $values as $val ) {
             if ( $val !== null && $val !== '' ) {
-                $options[$val] = $val;
+                $clean           = str_replace( "''", "'", $val );
+                $options[$clean] = $clean;
             }
         }
 
         return $options;
     }
+
 /**
  * Загружает пары [id => display_field] для выпадающего списка связи belongsTo
  *
@@ -335,6 +339,58 @@ class SmartyControl
     public function getType(): string
     {
         return $this->type;
+    }
+
+/**
+ * Сгенерировать массив контролов для панели фильтров на основе $schema->filterFields
+ *
+ * @return array<string, self>
+ */
+    public static function forFilters(
+        TableSchema      $schema,
+        array            $activeFilters = [],
+        ?RelationManager $relationManager = null,
+        ?Smarty          $smarty = null
+    ): array {
+        $relationManager ??= Flight::make( RelationManager::class );
+        $controls = [];
+
+        foreach ( $schema->filterFields as $field ) {
+            $currentVal = $activeFilters[$field] ?? null;
+            $phpType    = $schema->fieldTypes[$field] ?? 'string';
+            $label      = ( $schema->comments[$field] ?? '' ) !== '' ? $schema->comments[$field] : $field;
+
+            $overrides = [
+                'name' => "filter[{$field}]",
+                'current_value' => $currentVal,
+                'label'         => $label,
+                'hint'          => '', // в компактной панели фильтров подсказки под полем не нужны
+                'required'      => false,
+            ];
+
+            // Для булевых полей в фильтре удобнее выпадающий список (Все / Да / Нет), а не switch
+            if ( $phpType === 'bool' ) {
+                $overrides['controlType'] = 'select';
+                $overrides['options']     = [
+                    '1' => 'Да',
+                    '0' => 'Нет',
+                ];
+            }
+// Внутри SmartyControl::forFilters():
+            if ( $field === $schema->primaryKey ) {
+                $overrides['controlType'] = 'input_number';
+            }
+            $controls[$field] = self::fromSchemaField(
+                schema: $schema,
+                fieldName: $field,
+                value: $currentVal,
+                relationManager: $relationManager,
+                overrides: $overrides,
+                smarty: $smarty
+            );
+        }
+
+        return $controls;
     }
 
 }

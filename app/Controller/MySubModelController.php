@@ -7,7 +7,8 @@ namespace App\Controller;
 use App\Model\MySubModel;
 use App\Utils\Schema\RelationManager; // <-- Добавьте импорт вверху файла
 use App\Utils\Schema\SchemaManager;
-use flight\database\SimplePdo;
+use App\Utils\Schema\SmartyControl;
+use flight\database\SimplePdo; // <-- Добавьте эту строку
 use flight\Engine;
 use flight\net\Request;
 use flight\net\Route;
@@ -51,7 +52,7 @@ class MySubModelController
         Flight::json( ['synced' => array_keys( $allSchemas )] );
     }
 
-    public function index(): void
+    public function index_OLD(): void
     {
         // $subModel = new MySubModel( $this->db, $this->tableName );
         $subModel = new MySubModel(
@@ -65,6 +66,37 @@ class MySubModelController
         // dd( $rows );
 
         $this->_render( 'index', ['rows' => $rows] );
+    }
+
+    public function index(): void
+    {
+        $subModel = new MySubModel( $this->db, $this->tableName, $this->schemaManager, $this->relationManager );
+        $schema   = $subModel->schema();
+
+        // Применяем поиск, фильтры и сортировку из $_GET
+        $rows = $subModel
+            ->applyQuery( $_GET, onlyDisplayed: true )
+            ->findAll();
+
+        // Собираем контролы фильтров и справочники для подстановки названий вместо ID
+        $activeFilters = is_array( $_GET['filter'] ?? null ) ? $_GET['filter'] : [];
+
+// Стало:
+        $filterControls = SmartyControl::forFilters( $schema, $activeFilters, $this->relationManager );
+
+        $relationLabels = $subModel->getSelectOptions();
+
+        $this->_render( 'control_form', [
+            'pageTitle' => ucfirst( $this->tableName ),
+            'tableName' => $this->tableName,
+            'baseUrl'   => "/MySubs/{$this->tableName}",
+            'schema'         => $schema,
+            'rows'           => $rows,
+            'totalRows'      => count( $rows ),
+            'filterControls' => $filterControls,
+            'relationLabels' => $relationLabels,
+            'queryParams'    => $_GET,
+        ] );
     }
 
     /**

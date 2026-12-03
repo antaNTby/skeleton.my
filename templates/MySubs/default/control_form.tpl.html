@@ -1,0 +1,189 @@
+{extends file='layout.tpl.html'}
+
+{block DPT}
+{assign var="schema" value=$template_data.schema}
+{assign var="rows" value=$template_data.rows}
+{assign var="totalRows" value=$template_data.totalRows|default:0}
+{assign var="baseUrl" value=$template_data.baseUrl}
+{assign var="pageTitle" value=$template_data.pageTitle}
+{assign var="filterControls" value=$template_data.filterControls|default:[]}
+{assign var="relationLabels" value=$template_data.relationLabels|default:[]}
+{assign var="queryParams" value=$template_data.queryParams|default:[]}
+
+<div class="py-3">
+
+    {* 1. Шапка страницы: название таблицы, счётчик записей и кнопка создания *}
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+        <div class="d-flex align-items-center gap-2">
+            <h1 class="h4 mb-0">{$pageTitle|escape}</h1>
+            <span class="badge rounded-pill text-bg-secondary">{$totalRows}</span>
+        </div>
+
+        <a href="{$baseUrl|escape}/create" class="btn btn-primary btn-sm">
+            + Создать запись
+        </a>
+    </div>
+
+    {* 2. Панель поиска и фильтров *}
+    {if ($schema->searchFields && count($schema->searchFields) > 0) || ($filterControls && count($filterControls) > 0)}
+        <form method="get" action="{$baseUrl|escape}" class="card shadow-sm mb-3">
+            <div class="card-body py-2">
+                <div class="row g-2 align-items-end">
+
+                    {if $schema->searchFields && count($schema->searchFields) > 0}
+                        <div class="col-12 col-md-4">
+                            <label class="form-label small fw-semibold mb-1" for="gridSearchInput">Поиск</label>
+                            <input type="search"
+                                   id="gridSearchInput"
+                                   name="search"
+                                   class="form-control form-control-sm"
+                                   value="{$queryParams.search|default:''|escape}"
+                                   placeholder="Поиск по полям...">
+                        </div>
+                    {/if}
+
+                    {if $filterControls}
+                        {foreach $filterControls as $filterField => $control}
+                            <div class="col-12 col-sm-6 col-md-3">
+                                {$control->render() nofilter}
+                            </div>
+                        {/foreach}
+                    {/if}
+
+                    <div class="col-12 col-md-auto d-flex gap-1 ms-auto">
+                        <button type="submit" class="btn btn-primary btn-sm">
+                            Найти
+                        </button>
+                        {if (isset($queryParams.search) && $queryParams.search !== '') || (isset($queryParams.filter) && $queryParams.filter)}
+                            <a href="{$baseUrl|escape}" class="btn btn-outline-secondary btn-sm" title="Сбросить фильтры">
+                                ✕
+                            </a>
+                        {/if}
+                    </div>
+
+                </div>
+            </div>
+        </form>
+    {/if}
+
+    {* Карта разрешённых для сортировки полей *}
+    {assign var="sortMap" value=[]}
+    {foreach $schema->sortFields as $sf}
+        {$sortMap[$sf] = true}
+    {/foreach}
+
+    {assign var="currentSort" value=$queryParams.sort|default:$schema->primaryKey}
+    {assign var="currentDir" value=$queryParams.dir|default:'ASC'|upper}
+    {assign var="pkName" value=$schema->primaryKey}
+
+    {* 3. Таблица записей по $schema->displayedFields *}
+    <div class="card shadow-sm">
+        <div class="card-body p-0 table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr>
+                        {foreach $schema->displayedFields as $field}
+                            {assign var="colTitle" value=$schema->comments[$field]|default:$field}
+                            {if $colTitle === ''}{assign var="colTitle" value=$field}{/if}
+
+                            <th class="py-2 {if $field === $schema->displayedFields[0]}ps-3{/if} {if ($schema->fieldTypes[$field]|default:'') === 'int' || ($schema->fieldTypes[$field]|default:'') === 'float'}text-end{/if}">
+                                {if isset($sortMap[$field])}
+                                    {assign var="nextDir" value="ASC"}
+                                    {if $currentSort === $field && $currentDir === 'ASC'}
+                                        {assign var="nextDir" value="DESC"}
+                                    {/if}
+                                    <a href="{$baseUrl|escape}?sort={$field|escape}&dir={$nextDir}"
+                                       class="text-decoration-none text-body d-inline-flex align-items-center gap-1"
+                                       title="Сортировать по: {$field|escape}">
+                                        <span>{$colTitle|escape}</span>
+                                        {if $currentSort === $field}
+                                            <span class="text-primary">{if $currentDir === 'ASC'}▲{else}▼{/if}</span>
+                                        {/if}
+                                    </a>
+                                {else}
+                                    <span title="{$field|escape}">{$colTitle|escape}</span>
+                                {/if}
+                            </th>
+                        {/foreach}
+
+                        <th class="pe-3 py-2 text-end" style="width: 110px;">Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {if $rows && count($rows) > 0}
+                        {foreach $rows as $row}
+                            {assign var="rowId" value=$row->$pkName|default:''}
+                            <tr>
+                                {foreach $schema->displayedFields as $field}
+                                    {assign var="cellVal" value=$row->$field|default:null}
+                                    {assign var="phpType" value=$schema->fieldTypes[$field]|default:'string'}
+
+                                    <td class="py-1 {if $field === $schema->displayedFields[0]}ps-3{/if} {if $phpType === 'int' || $phpType === 'float'}text-end font-monospace{/if}">
+                                        {if $cellVal === null || $cellVal === ''}
+                                            <span class="text-body-tertiary">—</span>
+                                        {elseif isset($relationLabels[$field]) && isset($relationLabels[$field][$cellVal])}
+                                            <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle fw-normal">
+                                                {$relationLabels[$field][$cellVal]|escape}
+                                            </span>
+                                        {elseif $phpType === 'bool'}
+                                            {if $cellVal}
+                                                <span class="badge text-bg-success">Да</span>
+                                            {else}
+                                                <span class="badge text-bg-secondary">Нет</span>
+                                            {/if}
+                                        {elseif $phpType === 'json'}
+                                            <code class="small text-body-secondary">[JSON]</code>
+                                        {else}
+                                            {$cellVal|truncate:80:'...'|escape}
+                                        {/if}
+                                    </td>
+                                {/foreach}
+
+                                <td class="pe-3 py-1 text-end text-nowrap">
+                                    <a href="{$baseUrl|escape}/edit/{$rowId|escape}"
+                                       class="btn btn-outline-secondary btn-sm py-0 px-2"
+                                       title="Редактировать">
+                                        ✎
+                                    </a>
+                                    <form method="post"
+                                          action="{$baseUrl|escape}/delete/{$rowId|escape}"
+                                          class="d-inline js-delete-form">
+                                        <button type="submit"
+                                                class="btn btn-outline-danger btn-sm py-0 px-2"
+                                                title="Удалить">
+                                            ✕
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {/foreach}
+                    {else}
+                        <tr>
+                            <td colspan="{($schema->displayedFields|count) + 1}" class="text-center py-4 text-body-secondary">
+                                Записей не найдено
+                            </td>
+                        </tr>
+                    {/if}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{/block}
+
+{block scripts}
+    {$smarty.block.parent}
+    <script nonce="{$nonce}">
+    {literal}
+        document.addEventListener('submit', function (e) {
+            const form = e.target;
+            if (form && form.classList && form.classList.contains('js-delete-form')) {
+                if (!confirm('Вы уверены, что хотите удалить эту запись?')) {
+                    e.preventDefault();
+                }
+            }
+        });
+    {/literal}
+    </script>
+{/block}
