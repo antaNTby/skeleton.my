@@ -227,6 +227,27 @@ class SmartyControl
      * Сгенерировать массив контролов для всех редактируемых полей таблицы сразу
      *
      * @return array<string, self>
+     *
+     *
+     *
+     *
+     * Если в какой-то конкретной форме вам понадобится отфильтровать список вариантов для одного поля
+     *  (например, в seller_id показывать только «наши» компании),
+     * вы просто передадите их через $fieldOverrides — и оператор ??=
+     * не станет перезаписывать ваш кастомный список общим справочником
+     *
+     *
+    $controls = SmartyControl::forTable(
+    tableName: $this->tableName,
+    rowData: $record ?? [],
+    selectOptions: $selectOptions,
+    fieldOverrides: [
+    'seller_id' => [
+    'options' => [1 => 'Наша компания А', 2 => 'Наша компания Б'],
+    ],
+    ]
+    );
+
      */
 
     public static function forTable(
@@ -234,7 +255,7 @@ class SmartyControl
         string         $tableName,
         array | object $rowData = [],
         array          $selectOptions = [],
-        // <-- Списки [id => name] из $subModel->getSelectOptions()
+        ## <-- Списки [id => name] из $subModel->getSelectOptions()
         array            $fieldOverrides = [],
         ?SchemaManager   $schemaManager = null,
         ?RelationManager $relationManager = null,
