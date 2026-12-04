@@ -152,10 +152,17 @@ class SmartyControl
             $detectedType = 'hidden';
         }
         // 2. Проверяем наличие связи belongsTo (внешний ключ или *_id)
-        elseif ( ( $relation = $relationManager->findByForeignKey( $schema->tableName, $fieldName ) ) !== null ) {
+/*        elseif ( ( $relation = $relationManager->findByForeignKey( $schema->tableName, $fieldName ) ) !== null ) {
             $options      = self::fetchRelationSelectOptions( $relation );
             $detectedType = count( $options ) > 8 ? 'select_search' : 'select';
+        }*/
+// В SmartyControl::fromSchemaField():
+// 2. Проверяем наличие связи belongsTo (внешний ключ или *_id)
+        elseif ( ( $relation = $relationManager->findByForeignKey( $schema->tableName, $fieldName ) ) !== null ) {
+            $options      = (array) ( $overrides['options'] ?? [] );
+            $detectedType = count( $options ) > 8 ? 'select_search' : 'select';
         }
+
         // 3. Проверяем тип ENUM('val1','val2',...)
         elseif ( str_starts_with( $sqlType, 'enum(' ) ) {
             $detectedType = 'select';
@@ -221,13 +228,18 @@ class SmartyControl
      *
      * @return array<string, self>
      */
+
     public static function forTable(
-        string           $tableName,
-        array | object   $rowData = [],
+
+        string         $tableName,
+        array | object $rowData = [],
+        array          $selectOptions = [],
+        // <-- Списки [id => name] из $subModel->getSelectOptions()
         array            $fieldOverrides = [],
         ?SchemaManager   $schemaManager = null,
         ?RelationManager $relationManager = null,
         ?Smarty          $smarty = null
+
     ): array {
         $schemaManager ??= Flight::make( SchemaManager::class );
         $relationManager ??= Flight::make( RelationManager::class );
@@ -238,7 +250,6 @@ class SmartyControl
         ? ( method_exists( $rowData, 'getData' ) ? $rowData->getData() : get_object_vars( $rowData ) )
         : $rowData;
 
-        // Системные метки времени обычно не редактируются вручную
         $autoTimestamps = ['created_at', 'updated_at', 'deleted_at'];
 
         foreach ( $schema->fields as $field ) {
@@ -248,6 +259,9 @@ class SmartyControl
 
             $val       = $dataArr[$field] ?? null;
             $overrides = $fieldOverrides[$field] ?? [];
+
+            // Если для этого поля не передали options вручную — берём их из $selectOptions (если есть)
+            $overrides['options'] ??= $selectOptions[$field] ?? [];
 
             $controls[$field] = self::fromSchemaField(
                 schema: $schema,
@@ -318,24 +332,6 @@ class SmartyControl
         return $options;
     }
 
-/**
- * Загружает пары [id => display_field] для выпадающего списка связи belongsTo
- *
- * @param array<string, string> $relation
- * @return array<int|string, string>
- */
-    private static function fetchRelationSelectOptions( array $relation ): array
-    {
-        $db           = Flight::make( \flight\database\SimplePdo::class );
-        $targetTable  = $relation['table'];
-        $ownerKey     = $relation['owner_key'] ?? 'id';
-        $displayField = $relation['display_field'] ?? $ownerKey;
-
-        return $db->fetchPairs(
-            "SELECT {$ownerKey}, {$displayField} FROM {$targetTable} ORDER BY {$displayField} ASC"
-        );
-    }
-
     public function getType(): string
     {
         return $this->type;
@@ -349,6 +345,7 @@ class SmartyControl
     public static function forFilters(
         TableSchema      $schema,
         array            $activeFilters = [],
+        array            $selectOptions = [],
         ?RelationManager $relationManager = null,
         ?Smarty          $smarty = null
     ): array {
@@ -364,21 +361,17 @@ class SmartyControl
                 'name' => "filter[{$field}]",
                 'current_value' => $currentVal,
                 'label'         => $label,
-                'hint'          => '', // в компактной панели фильтров подсказки под полем не нужны
+                'hint'          => '',
                 'required'      => false,
+                'options'       => $selectOptions[$field] ?? [],
             ];
 
-            // Для булевых полей в фильтре удобнее выпадающий список (Все / Да / Нет), а не switch
-            if ( $phpType === 'bool' ) {
-                $overrides['controlType'] = 'select';
-                $overrides['options']     = [
-                    '1' => 'Да',
-                    '0' => 'Нет',
-                ];
-            }
-// Внутри SmartyControl::forFilters():
             if ( $field === $schema->primaryKey ) {
                 $overrides['controlType'] = 'input_number';
+            }
+            if ( $phpType === 'bool' ) {
+                $overrides['controlType'] = 'select';
+                $overrides['options']     = ['1' => 'Да', '0' => 'Нет'];
             }
 
             $controls[$field] = self::fromSchemaField(

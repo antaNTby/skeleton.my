@@ -109,7 +109,7 @@ class MySubModel extends ActiveRecord
                     $this->orLike( $field, "%{$search}%" );
                 }
             }
-            $this->endWrap();
+            $this->endWrap( 'AND' );
         }
 
         // 4. Безопасная сортировка (?sort=id&dir=ASC) по sortFields
@@ -149,6 +149,7 @@ class MySubModel extends ActiveRecord
      *
      * @return array<string, array<int|string, string>>
      */
+
     public function getSelectOptions(): array
     {
         $options = [];
@@ -163,9 +164,24 @@ class MySubModel extends ActiveRecord
             $displayField = $rel['display_field'] ?? $ownerKey;
             $fkColumn     = $rel['foreign_key'];
 
-            $options[$fkColumn] = $this->databaseConnection->fetchPairs(
-                "SELECT `{$ownerKey}`, `{$displayField}` FROM `{$targetTable}` ORDER BY `{$displayField}` ASC"
+            $relatedModel = new self(
+                $this->databaseConnection,
+                $targetTable,
+                $this->schemaManager,
+                $this->relationManager
             );
+
+            $records = $relatedModel
+                ->select( $ownerKey, $displayField )
+                ->orderByColumn( $displayField, 'ASC' )
+                ->findAll();
+
+            $pairs = [];
+            foreach ( $records as $record ) {
+                $pairs[$record->$ownerKey] = (string) ( $record->$displayField ?? '' );
+            }
+
+            $options[$fkColumn] = $pairs;
         }
 
         return $options;

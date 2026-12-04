@@ -81,10 +81,8 @@ class MySubModelController
         // Собираем контролы фильтров и справочники для подстановки названий вместо ID
         $activeFilters = is_array( $_GET['filter'] ?? null ) ? $_GET['filter'] : [];
 
-// Стало:
-        $filterControls = SmartyControl::forFilters( $schema, $activeFilters, $this->relationManager );
-
         $relationLabels = $subModel->getSelectOptions();
+        $filterControls = SmartyControl::forFilters( $schema, $activeFilters, $relationLabels, $this->relationManager );
 
         $this->_render( 'control_form', [
             'pageTitle' => ucfirst( $this->tableName ),

@@ -36,20 +36,8 @@ return array (
     2 => 'name',
     3 => 'full_name',
     4 => 'unp',
-    5 => 'okpo',
-    6 => 'legal_address',
-    7 => 'status',
-    8 => 'dir_name_nom',
-    9 => 'dir_name_gen',
-    10 => 'bank_credits',
-    11 => 'contact_info',
-    12 => 'is_actual',
-    13 => 'note',
-    14 => 'admin_note',
-    15 => 'sort_order',
-    16 => 'created_at',
-    17 => 'updated_at',
-    18 => 'deleted_at',
+    5 => 'legal_address',
+    6 => 'dir_name_nom',
   ),
   'filter_fields' => 
   array (
@@ -76,7 +64,14 @@ return array (
   'sort_fields' => 
   array (
     0 => 'id',
-    1 => 'sort_order',
+    1 => 'name',
+    2 => 'full_name',
+    3 => 'legal_address',
+    4 => 'dir_name_nom',
+    5 => 'bank_credits',
+    6 => 'sort_order',
+    7 => 'created_at',
+    8 => 'updated_at',
   ),
   'field_types' => 
   array (
