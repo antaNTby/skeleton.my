@@ -57,7 +57,7 @@ class MySubModel extends ActiveRecord
     /**
      * Указать связи для жадной загрузки: $model->with(['seller', 'buyer'])->findAll()
      */
-    public function with( string | array $relations ): static
+    public function with( $relations ): static
     {
         $list                 = is_array( $relations ) ? $relations : [$relations];
         $this->eagerRelations = array_values( array_unique( array_merge( $this->eagerRelations, $list ) ) );
@@ -202,7 +202,7 @@ class MySubModel extends ActiveRecord
         $self->tableSchema->uncastRow( $self );
 
         if ( !empty( $this->eagerRelations ) ) {
-            $this->loadEagerRelations( [$self], $this->eagerRelations );
+            $this->loadMyEagerRelations( [$self], $this->eagerRelations );
         }
     }
 
@@ -218,7 +218,7 @@ class MySubModel extends ActiveRecord
         }
 
         if ( !empty( $this->eagerRelations ) && !empty( $results ) ) {
-            $this->loadEagerRelations( $results, $this->eagerRelations );
+            $this->loadMyEagerRelations( $results, $this->eagerRelations );
         }
     }
 
@@ -228,7 +228,7 @@ class MySubModel extends ActiveRecord
      * @param array<int, self> $records
      * @param array<string> $relationNames
      */
-    protected function loadEagerRelations(
+    protected function loadMyEagerRelations(
         array $records,
         array $relationNames
     ): void {

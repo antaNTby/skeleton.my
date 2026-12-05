@@ -49,6 +49,13 @@ Flight::route( 'POST /dev/schema-map/sync', [SchemaVisualizerController::class, 
 Flight::route( 'POST /dev/schema-map/sync-table', [SchemaVisualizerController::class, 'syncTable'] );
 Flight::route( 'POST /dev/schema-map/update', [SchemaVisualizerController::class, 'update'] );
 
+Flight::route( 'GET /mysubs/@table', [MySubModelController::class, 'index'] );
+Flight::route( 'GET /mysubs/@table/create', [MySubModelController::class, 'create'] );
+Flight::route( 'POST /mysubs/@table/store', [MySubModelController::class, 'store'] );
+Flight::route( 'GET /mysubs/@table/edit/@id', [MySubModelController::class, 'edit'] );
+Flight::route( 'POST /mysubs/@table/update/@id', [MySubModelController::class, 'update'] );
+Flight::route( 'POST /mysubs/@table/delete/@id', [MySubModelController::class, 'delete'] );
+
 $router->group( '', function ( Router $router ) use ( $config ) {
     $router->get( '/', [HomeController::class, 'index'] );
 

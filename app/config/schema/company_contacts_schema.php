@@ -26,12 +26,8 @@ return array (
     1 => 'company_id',
     2 => 'address_type',
     3 => 'address_text',
-    4 => 'phone',
-    5 => 'email',
-    6 => 'other',
-    7 => 'contact_person',
-    8 => 'is_primary',
-    9 => 'note',
+    4 => 'contact_person',
+    5 => 'is_primary',
   ),
   'filter_fields' => 
   array (
@@ -52,6 +48,8 @@ return array (
   'sort_fields' => 
   array (
     0 => 'id',
+    1 => 'address_type',
+    2 => 'address_text',
   ),
   'field_types' => 
   array (

@@ -173,6 +173,7 @@ $allowedTables = [
     'posts',
     'audit_logs',
 ];
+$smarty->assign( 'allowedTables', $allowedTables );
 
 $container->singleton( RelationManager::class, function ( Container $c ) use ( $allowedTables ): RelationManager {
     return new RelationManager(
@@ -217,4 +218,4 @@ $app->map( 'make', function (
 
 $session->set( 'test_sess', $nonce );
 
-bdump( $container->get( SchemaManager::class, [] ) );
+bdump( $container->get( SchemaManager::class ) );

@@ -5,181 +5,286 @@ declare ( strict_types = 1 );
 namespace App\Controller;
 
 use App\Model\MySubModel;
-use App\Utils\Schema\RelationManager; // <-- Добавьте импорт вверху файла
+use App\Utils\Schema\RelationManager;
 use App\Utils\Schema\SchemaManager;
 use App\Utils\Schema\SmartyControl;
-use flight\database\SimplePdo; // <-- Добавьте эту строку
+use flight\database\SimplePdo;
 use flight\Engine;
-use flight\net\Request;
-use flight\net\Route;
+use Throwable;
 
-/**
- * Example CRUD-ish controller using ActiveRecord + SimplePdo.
- * Run `php runway migrate` first so the companies table exists.
- */
 class MySubModelController
 {
-    /** @var Engine<object> */
-    private $app;
+    private string $tableName = '';
 
-    /** @var SimplePdo */
-    private $db;
-
-    public string $tableName = 'unknown_table_name';
-    /**
-     * @param Engine<object> $app
-     */
     public function __construct(
-
-        Engine    $app,
-        SimplePdo $db,
-        Route     $route,
-        // <-- Добавили получение роута из контейнера
+        private readonly Engine          $app,
+        private readonly SimplePdo       $db,
         private readonly SchemaManager   $schemaManager,
-        private readonly RelationManager $relationManager
-
+        private readonly RelationManager $relationManager,
     ) {
-        $this->app       = $app;
-        $this->db        = $db;
-        $this->tableName = $route->params['table_name'] ?? '';
-
-        // Здесь ваш код
     }
 
-    public function sync(): void
+    /**
+     * Список записей: GET /mysubs/@table
+     */
+    public function index( string $table ): void
     {
-        $allSchemas = $this->schemaManager->syncAllTables( forceRefresh: true );
-        Flight::json( ['synced' => array_keys( $allSchemas )] );
-    }
+        $this->initTable( $table );
 
-    public function index_OLD(): void
-    {
-        // $subModel = new MySubModel( $this->db, $this->tableName );
-        $subModel = new MySubModel(
-            $this->db,
-            $this->tableName,
-            $this->schemaManager,
-            $this->relationManager
-        );
-
-        $rows = $subModel->orderByColumn( 'id', 'ASC' )->findAll();
-        // dd( $rows );
-
-        $this->_render( 'index', ['rows' => $rows] );
-    }
-
-    public function index(): void
-    {
-        $subModel = new MySubModel( $this->db, $this->tableName, $this->schemaManager, $this->relationManager );
+        $subModel = $this->createModel();
         $schema   = $subModel->schema();
 
-        // Применяем поиск, фильтры и сортировку из $_GET
+        // Подгружаем все belongsTo связи текущей таблицы (для доступа к объектам связей в шаблоне)
+        $belongsToNames = array_keys( array_filter(
+            $this->relationManager->forTable( $this->tableName ),
+            fn( array $rel ): bool => ( $rel['type'] ?? '' ) === 'belongsTo'
+        ) );
+
+        $queryParams = $this->app->request()->query->getData();
+
         $rows = $subModel
-            ->applyQuery( $_GET, onlyDisplayed: true )
+            ->with( $belongsToNames )
+            ->applyQuery( $queryParams, onlyDisplayed: true )
             ->findAll();
 
-        // Собираем контролы фильтров и справочники для подстановки названий вместо ID
-        $activeFilters = is_array( $_GET['filter'] ?? null ) ? $_GET['filter'] : [];
-
+        $activeFilters  = is_array( $queryParams['filter'] ?? null ) ? $queryParams['filter'] : [];
         $relationLabels = $subModel->getSelectOptions();
         $filterControls = SmartyControl::forFilters( $schema, $activeFilters, $relationLabels, $this->relationManager );
 
         $this->_render( 'control_form', [
             'pageTitle' => ucfirst( $this->tableName ),
             'tableName' => $this->tableName,
-            'baseUrl'   => "/MySubs/{$this->tableName}",
+            'baseUrl'   => "/mysubs/{$this->tableName}",
             'schema'         => $schema,
             'rows'           => $rows,
             'totalRows'      => count( $rows ),
             'filterControls' => $filterControls,
             'relationLabels' => $relationLabels,
-            'queryParams'    => $_GET,
+            'queryParams'    => $queryParams,
         ] );
     }
 
     /**
-     * @param string|int $id
+     * Форма создания записи: GET /mysubs/@table/create
      */
-    public function show(
-        string $table_name,
-               $id
+    public function create( string $table ): void
+    {
+        $this->initTable( $table );
+
+        $subModel      = $this->createModel();
+        $selectOptions = $subModel->getSelectOptions();
+        $controls      = SmartyControl::forTable(
+            tableName: $this->tableName,
+            rowData: [],
+            selectOptions: $selectOptions
+        );
+
+        $this->_render( 'form', [
+            'tableName' => $this->tableName,
+            'isEdit'    => false,
+            'recordId'  => null,
+            'row'       => [],
+            'controls'  => $controls,
+            'actionUrl' => "/mysubs/{$this->tableName}/store",
+            'backUrl' => "/mysubs/{$this->tableName}",
+            'errors' => [],
+        ] );
+    }
+
+    /**
+     * Сохранение новой записи: POST /mysubs/@table/store
+     */
+    public function store( string $table ): void
+    {
+        $this->initTable( $table );
+
+        $postData = $this->app->request()->data->getData();
+        $subModel = $this->createModel();
+
+        try {
+            $subModel->fill( $postData )->insert();
+
+            $pkName   = $subModel->schema()->primaryKey;
+            $newId    = $subModel->$pkName ?? null;
+            $saveMode = (string) ( $postData['save_mode'] ?? 'exit' );
+
+            if ( $saveMode === 'stay' && $newId !== null ) {
+                $this->app->redirect( "/mysubs/{$this->tableName}/edit/{$newId}" );
+
+                return;
+            }
+
+            $this->app->redirect( "/mysubs/{$this->tableName}" );
+        } catch ( Throwable $e ) {
+            $selectOptions = $subModel->getSelectOptions();
+            $controls      = SmartyControl::forTable(
+                tableName: $this->tableName,
+                rowData: $postData,
+                selectOptions: $selectOptions
+            );
+
+            $this->_render( 'form', [
+                'tableName' => $this->tableName,
+                'isEdit'    => false,
+                'recordId'  => null,
+                'row'       => $postData,
+                'controls'  => $controls,
+                'actionUrl' => "/mysubs/{$this->tableName}/store",
+                'backUrl' => "/mysubs/{$this->tableName}",
+                'errors' => [$e->getMessage()],
+            ] );
+        }
+    }
+
+    /**
+     * Форма редактирования записи: GET /mysubs/@table/edit/@id
+     */
+    public function edit(
+        string $table,
+        string $id
     ): void {
-        $subModel = new MySubModel( $this->db, $this->tableName );
+        $this->initTable( $table );
 
-        $row = $subModel->find( (int) $id );
+        $subModel = $this->createModel();
+        $record   = $subModel->find( $id );
 
-        if ( !$row->isHydrated() ) {
-            $this->app->halt( 404, 'MySubModel not found' );
+        if ( !$record || !$record->isHydrated() ) {
+            $this->app->notFound();
 
             return;
         }
 
-        $this->_render( 'show', ['row' => $row] );
+        $selectOptions = $subModel->getSelectOptions();
+        $controls      = SmartyControl::forTable(
+            tableName: $this->tableName,
+            rowData: $record,
+            selectOptions: $selectOptions
+        );
+
+        $this->_render( 'form', [
+            'tableName' => $this->tableName,
+            'isEdit'    => true,
+            'recordId'  => $id,
+            'row'       => $record->getData(),
+            'controls'  => $controls,
+            'actionUrl' => "/mysubs/{$this->tableName}/update/{$id}",
+            'backUrl' => "/mysubs/{$this->tableName}",
+            'errors' => [],
+        ] );
     }
 
+    /**
+     * Обновление существующей записи: POST /mysubs/@table/update/@id
+     */
+    public function update(
+        string $table,
+        string $id
+    ): void {
+        $this->initTable( $table );
+
+        $subModel = $this->createModel();
+        $record   = $subModel->find( $id );
+
+        if ( !$record || !$record->isHydrated() ) {
+            $this->app->notFound();
+
+            return;
+        }
+
+        $postData = $this->app->request()->data->getData();
+
+        try {
+            $record->fill( $postData )->update();
+
+            $saveMode = (string) ( $postData['save_mode'] ?? 'exit' );
+            if ( $saveMode === 'stay' ) {
+                $this->app->redirect( "/mysubs/{$this->tableName}/edit/{$id}" );
+
+                return;
+            }
+
+            $this->app->redirect( "/mysubs/{$this->tableName}" );
+        } catch ( Throwable $e ) {
+            $selectOptions = $subModel->getSelectOptions();
+            $controls      = SmartyControl::forTable(
+                tableName: $this->tableName,
+                rowData: array_merge( $record->getData(), $postData ),
+                selectOptions: $selectOptions
+            );
+
+            $this->_render( 'form', [
+                'tableName' => $this->tableName,
+                'isEdit'    => true,
+                'recordId'  => $id,
+                'row'       => $record->getData(),
+                'controls'  => $controls,
+                'actionUrl' => "/mysubs/{$this->tableName}/update/{$id}",
+                'backUrl' => "/mysubs/{$this->tableName}",
+                'errors' => [$e->getMessage()],
+            ] );
+        }
+    }
+
+    /**
+     * Удаление записи: POST /mysubs/@table/delete/@id
+     */
+    public function delete(
+        string $table,
+        string $id
+    ): void {
+        $this->initTable( $table );
+
+        $subModel = $this->createModel();
+        $record   = $subModel->find( $id );
+
+        if ( $record && $record->isHydrated() ) {
+            $record->delete();
+        }
+
+        $this->app->redirect( "/mysubs/{$this->tableName}" );
+    }
+
+    /**
+     * Валидация имени таблицы по белому списку SchemaManager
+     */
+    private function initTable( string $table ): void
+    {
+        if ( !$this->schemaManager->has( $table ) ) {
+            $this->app->notFound();
+            exit;
+        }
+
+        $this->tableName = $table;
+    }
+
+    private function createModel(): MySubModel
+    {
+        return new MySubModel(
+            $this->db,
+            $this->tableName,
+            $this->schemaManager,
+            $this->relationManager
+        );
+    }
+
+    /**
+     * Рендеринг индивидуального шаблона таблицы или fallback на MySubs/default/{method}
+     */
     private function _render(
         string $method = 'index',
         array  $data = []
     ): void {
-        $templateDir  = TEMPLATE_DIR;
-        $templateName = $this->tableName . '/' . $method;
-        // Формируем полный физический путь к файлу шаблона.
-        $templatePath = str_replace( ['/', '\\'], DIRECTORY_SEPARATOR, $templateDir . DIRECTORY_SEPARATOR . 'MySubs/' . $templateName . '.tpl.html' );
-
-        // Проверяем, существует ли файл шаблона на диске
-        if ( !is_file( $templatePath ) ) {
-            // Если индивидуального шаблона для таблицы нет, переключаемся на default
-            $templateName = 'MySubs/' . 'default/' . $method;
-        }
-        bdump( $templateName, 'template' );
-        $this->app->renderSmarty( $templateName, ['template_data' => $data] );
-
-    }
-
-    public function apiIndex(): void
-    {
-        $subModel = new MySubModel( $this->db, $this->tableName );
-        $rows     = $subModel->orderByColumn( 'id', 'ASC' )->findAll();
-
-        $data = [];
-        foreach ( $rows as $row ) {
-            // findAll() is typed as ActiveRecord[]; narrow to MySubModel for @property fields
-            if ( !$row instanceof MySubModel ) {
-                continue;
-            }
-            $data[] = [
-                'id'            => $row->id,
-                'name'          => $row->name,
-                'legal_address' => $row->legal_address,
-                'created_at'    => $row->created_at,
-            ];
-        }
-
-        $this->app->json( $data, 200, true, 'utf-8', JSON_PRETTY_PRINT | DEFAULT_JSON_FLAGS );
-    }
-
-    /**
-     * @param string|int $id
-     */
-    public function apiShow(
-        string $table_name,
-               $id
-    ): void {
-        $subModel = new MySubModel( $this->db, $this->tableName
+        $templateName = 'MySubs/' . $this->tableName . '/' . $method;
+        $templatePath = str_replace(
+            ['/', '\\'],
+            DIRECTORY_SEPARATOR,
+            TEMPLATE_DIR . DIRECTORY_SEPARATOR . $templateName . '.tpl.html'
         );
-        $subModel->find( (int) $id );
 
-        if ( !$subModel->isHydrated() ) {
-            $this->app->json( ['error' => 'MySubModel not found'], 404 );
-
-            return;
+        if ( !is_file( $templatePath ) ) {
+            $templateName = 'MySubs/default/' . $method;
         }
 
-        $this->app->json( [
-            'id'            => $subModel->id,
-            'name'          => $subModel->name,
-            'legal_address' => $subModel->legal_address,
-            'created_at'    => $subModel->created_at,
-        ], 200, true, 'utf-8', JSON_PRETTY_PRINT | DEFAULT_JSON_FLAGS );
+        $this->app->renderSmarty( $templateName, ['template_data' => $data] );
     }
 }
