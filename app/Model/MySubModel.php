@@ -15,7 +15,8 @@ class MySubModel extends ActiveRecord
     protected TableSchema $tableSchema;
     protected SchemaManager $schemaManager;
     protected RelationManager $relationManager;
-/** @var array<string> Список связей для жадной загрузки */
+
+    /** @var array<string> Список связей для жадной загрузки */
     protected array $eagerRelations = [];
 
     public function __construct(
@@ -24,18 +25,14 @@ class MySubModel extends ActiveRecord
         ?SchemaManager   $schemaManager = null,
         ?RelationManager $relationManager = null,
     ) {
-        // Если менеджеры не переданы явно — достаём из контейнера Flight
         $this->schemaManager   = $schemaManager ?? Flight::make( SchemaManager::class );
         $this->relationManager = $relationManager ?? Flight::make( RelationManager::class );
 
         $this->tableSchema = $this->schemaManager->get( $table_name );
 
-        // Конвертируем наши связи из RelationManager в формат flight\ActiveRecord
-        $arRelations = $this->buildActiveRecordRelations( $table_name );
-
         parent::__construct( $databaseConnection, $table_name, [
             'primaryKey' => $this->tableSchema->primaryKey,
-            'relations'  => $arRelations,
+            'relations'  => $this->buildActiveRecordRelations( $table_name ),
         ] );
     }
 
@@ -45,7 +42,7 @@ class MySubModel extends ActiveRecord
     }
 
     /**
-     * Динамическое создание экземпляра связанной модели (нужно для работы with() и ленивой загрузки в ActiveRecord)
+     * Создать экземпляр модели для связанной таблицы
      */
     public function createRelatedModel( string $targetTable ): self
     {
@@ -55,6 +52,29 @@ class MySubModel extends ActiveRecord
             $this->schemaManager,
             $this->relationManager
         );
+    }
+
+    /**
+     * Указать связи для жадной загрузки: $model->with(['seller', 'buyer'])->findAll()
+     */
+    public function with( string | array $relations ): static
+    {
+        $list                 = is_array( $relations ) ? $relations : [$relations];
+        $this->eagerRelations = array_values( array_unique( array_merge( $this->eagerRelations, $list ) ) );
+
+        return $this;
+    }
+
+    /**
+     * Сброс состояния модели и параметров запроса (включая список with)
+     */
+    public function reset( bool $include_query_data = true ): static
+    {
+        if ( $include_query_data ) {
+            $this->eagerRelations = [];
+        }
+
+        return parent::reset( $include_query_data );
     }
 
     /**
@@ -69,7 +89,7 @@ class MySubModel extends ActiveRecord
     }
 
     /**
-     * Применить фильтрацию, поиск и сортировку из $_GET по настроенным чекбоксам схемы
+     * Применить выборку колонок, фильтрацию, поиск и сортировку из $_GET по настройкам схемы
      */
     public function applyQuery(
         array $queryParams = [],
@@ -79,12 +99,24 @@ class MySubModel extends ActiveRecord
         $schema = $this->tableSchema;
         $pk     = $schema->primaryKey;
 
-        // 1. Выбираем только отмеченные в визуализаторе колонки (обязательно оставляя PK)
+        // 1. Выбираем только разрешённые для показа колонки (обязательно включая PK и внешние ключи для with)
         if ( $onlyDisplayed && !empty( $schema->displayedFields ) ) {
             $cols = $schema->displayedFields;
             if ( !in_array( $pk, $cols, true ) ) {
                 array_unshift( $cols, $pk );
             }
+
+            // Если заказана жадная загрузка belongsTo — гарантируем наличие их foreign_key в SELECT
+            foreach ( $this->eagerRelations as $relName ) {
+                $rel = $this->relationManager->get( $this->table, $relName );
+                if ( ( $rel['type'] ?? '' ) === 'belongsTo' && !empty( $rel['foreign_key'] ) ) {
+                    $fk = $rel['foreign_key'];
+                    if ( !in_array( $fk, $cols, true ) ) {
+                        $cols[] = $fk;
+                    }
+                }
+            }
+
             $this->select( ...$cols );
         }
 
@@ -100,7 +132,7 @@ class MySubModel extends ActiveRecord
             $this->eq( $field, $value );
         }
 
-// 3. Поиск (?search=...) по searchFields (совместимо с flightphp/active-record v0.7.3)
+        // 3. Поиск (?search=...) по searchFields
         $search = trim( (string) ( $queryParams['search'] ?? '' ) );
         if ( $search !== '' && !empty( $schema->searchFields ) ) {
             $this->startWrap();
@@ -127,31 +159,10 @@ class MySubModel extends ActiveRecord
     }
 
     /**
-     * Событие ActiveRecord: приводим типы после загрузки одной записи (find)
-     */
-    protected function afterFind( self $self ): void
-    {
-        $self->tableSchema->uncastRow( $self );
-    }
-
-    /**
-     * Событие ActiveRecord: приводим типы после загрузки списка (findAll)
-     *
-     * @param array<int, self> $results
-     */
-    protected function afterFindAll( array $results ): void
-    {
-        foreach ( $results as $record ) {
-            $record->tableSchema->uncastRow( $record );
-        }
-    }
-
-    /**
-     * Получить списки [id => display_field] для <select> в формах и фильтрах
+     * Получить списки [id => display_field] для <select> в формах и фильтрах через ActiveRecord
      *
      * @return array<string, array<int|string, string>>
      */
-
     public function getSelectOptions(): array
     {
         $options = [];
@@ -166,14 +177,8 @@ class MySubModel extends ActiveRecord
             $displayField = $rel['display_field'] ?? $ownerKey;
             $fkColumn     = $rel['foreign_key'];
 
-            $relatedModel = new self(
-                $this->databaseConnection,
-                $targetTable,
-                $this->schemaManager,
-                $this->relationManager
-            );
-
-            $records = $relatedModel
+            $relatedModel = $this->createRelatedModel( $targetTable );
+            $records      = $relatedModel
                 ->select( $ownerKey, $displayField )
                 ->orderByColumn( $displayField, 'ASC' )
                 ->findAll();
@@ -190,47 +195,8 @@ class MySubModel extends ActiveRecord
     }
 
     /**
-     * Преобразует конфигурацию из RelationManager в формат flight\ActiveRecord
+     * Событие ActiveRecord: приведение типов и жадная загрузка после find()
      */
-    private function buildActiveRecordRelations( string $tableName ): array
-    {
-        $arRelations = [];
-
-        foreach ( $this->relationManager->forTable( $tableName ) as $relName => $rel ) {
-            $arType = match ( $rel['type'] ?? '' ) {
-                'belongsTo' => self::BELONGS_TO,
-                'hasMany'   => self::HAS_MANY,
-                'hasOne'    => self::HAS_ONE,
-                default     => null,
-            };
-
-            if ( $arType === null ) {
-                continue;
-            }
-
-            // В flight\ActiveRecord второй элемент — имя класса модели, а третий — foreign_key
-            $arRelations[$relName] = [
-                $arType,
-                static::class,
-                $rel['foreign_key'],
-                ['from' => $rel['table']], // указываем целевую таблицу, так как класс модели общий (MySubModel)
-            ];
-        }
-
-        return $arRelations;
-    }
-
-/**
- * Указать связи для жадной загрузки: $model->with(['seller', 'buyer'])->findAll()
- */
-    public function with( string | array $relations ): static
-    {
-        $list                 = is_array( $relations ) ? $relations : [$relations];
-        $this->eagerRelations = array_values( array_unique( array_merge( $this->eagerRelations, $list ) ) );
-
-        return $this;
-    }
-
     protected function afterFind( self $self ): void
     {
         $self->tableSchema->uncastRow( $self );
@@ -240,6 +206,11 @@ class MySubModel extends ActiveRecord
         }
     }
 
+    /**
+     * Событие ActiveRecord: приведение типов и жадная загрузка после findAll()
+     *
+     * @param array<int, self> $results
+     */
     protected function afterFindAll( array $results ): void
     {
         foreach ( $results as $record ) {
@@ -251,12 +222,12 @@ class MySubModel extends ActiveRecord
         }
     }
 
-/**
- * Жадная загрузка связей belongsTo / hasOne / hasMany за 1 запрос на каждую связь (без N+1)
- *
- * @param array<int, self> $records
- * @param array<string> $relationNames
- */
+    /**
+     * Жадная загрузка связей belongsTo / hasOne / hasMany за 1 запрос на каждую связь (без N+1)
+     *
+     * @param array<int, self> $records
+     * @param array<string> $relationNames
+     */
     protected function loadEagerRelations(
         array $records,
         array $relationNames
@@ -332,52 +303,30 @@ class MySubModel extends ActiveRecord
             }
         }
     }
-
-/*
- Как проверить работу with() на ваших таблицах
-
-1. Загрузка связей belongsTo (например, для orders или invoices):php
-$orderModel = new MySubModel($this->db, 'orders', $this->schemaManager, $this->relationManager);
-$orders     = $orderModel->with(['seller', 'buyer'])->findAll();
-
-foreach ($orders as $order) {
-    // Обращаемся напрямую к загруженным объектам компаний без доп. SQL-запросов:
-    $sellerName = $order->seller?->name ?? '—';
-    $buyerName  = $order->buyer?->name ?? '—';
-}
-Используйте код с осторожностью.
-2. Загрузка обратных связей hasMany (например, для companies):php
-$companyModel = new MySubModel($this->db, 'companies', $this->schemaManager, $this->relationManager);
-$company      = $companyModel->with(['opf', 'bank_accounts', 'contacts'])->find(1);
-
-echo $company->opf->short_name;          // belongsTo -> __dict_opf
-echo count($company->bank_accounts);     // hasMany -> company_bank_accounts
-Используйте код с осторожностью.
-3. Использование в MySubModelController::index():
-Можно автоматически подгружать все belongsTo связи текущей таблицы перед findAll(), чтобы в шаблоне control_form.tpl.html были доступны полные объекты связанных записей, а не только заголовок из getSelectOptions():php
-$belongsToNames = array_keys(array_filter(
-    $this->relationManager->forTable($this->tableName),
-    fn(array $rel): bool => ($rel['type'] ?? '') === 'belongsTo'
-));
-
-$rows = $subModel
-    ->with($belongsToNames)
-    ->applyQuery($_GET, onlyDisplayed: true)
-    ->findAll();
-
-*/
-
-    public function reset( bool $include_query_data = true ): static
+/**
+ * Преобразует конфигурацию из RelationManager в формат flight\ActiveRecord
+ */
+    private function buildActiveRecordRelations( string $tableName ): array
     {
-        if ( $include_query_data ) {
-            $this->eagerRelations = [];
+        $arRelations = [];
+        foreach ( $this->relationManager->forTable( $tableName ) as $relName => $rel ) {
+            $arType = match ( $rel['type'] ?? '' ) {
+                'belongsTo' => self::BELONGS_TO,
+                'hasMany'   => self::HAS_MANY,
+                'hasOne'    => self::HAS_ONE,
+                default     => null,
+            };
+            if ( $arType === null ) {
+                continue;
+            }
+            $arRelations[$relName] = [
+                $arType,
+                static::class,
+                $rel['foreign_key'],
+                ['from' => $rel['table']],
+            ];
         }
 
-        return parent::reset( $include_query_data );
+        return $arRelations;
     }
-
-/*
-Если не переопределить метод reset() в MySubModel, родительский ActiveRecord::reset() очистит свои внутренние условия (WHERE, ORDER BY, LIMIT), но не знает о нашем новом свойстве $this->eagerRelations. В результате при третьем шаге $orderModel->find(15) по инерции снова выполнит лишние SQL-запросы для загрузки seller и buyer.
-*/
-
 }
