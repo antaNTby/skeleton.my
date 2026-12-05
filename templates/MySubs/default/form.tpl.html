@@ -1,0 +1,103 @@
+{* form.tpl.html *}
+{extends file='layout.tpl.html'}
+
+{block DPT}
+{assign var="tableName" value=$template_data.tableName}
+{assign var="isEdit" value=$template_data.isEdit|default:false}
+{assign var="recordId" value=$template_data.recordId|default:null}
+{assign var="row" value=$template_data.row|default:[]}
+{assign var="controls" value=$template_data.controls|default:[]}
+{assign var="actionUrl" value=$template_data.actionUrl}
+{assign var="backUrl" value=$template_data.backUrl}
+{assign var="errors" value=$template_data.errors|default:[]}
+
+<div class="py-3">
+
+    {* Шапка формы с кнопкой возврата к списку *}
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+        <div>
+            <h1 class="h4 mb-0">
+                {if $isEdit}
+                    Редактирование записи #{$recordId|escape}
+                {else}
+                    Создание новой записи
+                {/if}
+            </h1>
+            <div class="small text-body-secondary font-monospace">
+                Таблица: {$tableName|escape}
+            </div>
+        </div>
+
+        <a href="{$backUrl|escape}" class="btn btn-outline-secondary btn-sm">
+            ← Назад к списку
+        </a>
+    </div>
+
+    {* Вывод ошибок валидации или сохранения, если переданы *}
+    {if $errors && count($errors) > 0}
+        <div class="alert alert-danger py-2 small" role="alert">
+            <ul class="mb-0 ps-3">
+                {foreach $errors as $err}
+                    <li>{$err|escape}</li>
+                {/foreach}
+            </ul>
+        </div>
+    {/if}
+
+    <form method="post" action="{$actionUrl|escape}" class="card shadow-sm">
+        <div class="card-body">
+
+            {* 1. Сначала рендерим все hidden-поля (например, первичный ключ id) *}
+            {foreach $controls as $fieldName => $control}
+                {if $control->getType() === 'hidden'}
+                    {$control->render() nofilter}
+                {/if}
+            {/foreach}
+
+            {* 2. Основные видимые поля формы в двухколоночной сетке Bootstrap 5.3 *}
+            <div class="row g-3">
+                {foreach $controls as $fieldName => $control}
+                    {if $control->getType() === 'hidden'}
+                        {continue}
+                    {/if}
+
+                    {* Textarea занимает всю ширину (12 колонок), остальные поля — по 6 колонок *}
+                    <div class="{if $control->getType() === 'textarea'}col-12{else}col-12 col-md-6{/if}">
+                        {$control->render() nofilter}
+                    </div>
+                {/foreach}
+            </div>
+
+            {* 3. Системные метки времени (только для режима редактирования) *}
+            {if $isEdit && (isset($row.created_at) || isset($row.updated_at))}
+                <div class="mt-4 pt-2 border-top d-flex flex-wrap gap-4 small text-body-secondary font-monospace">
+                    {if isset($row.created_at) && $row.created_at}
+                        <span>Создано: {$row.created_at|escape}</span>
+                    {/if}
+                    {if isset($row.updated_at) && $row.updated_at}
+                        <span>Обновлено: {$row.updated_at|escape}</span>
+                    {/if}
+                </div>
+            {/if}
+
+        </div>
+
+        <div class="card-footer bg-body-tertiary d-flex justify-content-between align-items-center py-2">
+            <a href="{$backUrl|escape}" class="btn btn-light btn-sm border">
+                Отмена
+            </a>
+            <div class="d-flex gap-2">
+                {if $isEdit}
+                    <button type="submit" name="save_mode" value="stay" class="btn btn-outline-primary btn-sm">
+                        Сохранить и продолжить
+                    </button>
+                {/if}
+                <button type="submit" name="save_mode" value="exit" class="btn btn-primary btn-sm px-3">
+                    {if $isEdit}Сохранить изменения{else}Создать запись{/if}
+                </button>
+            </div>
+        </div>
+    </form>
+
+</div>
+{/block}
