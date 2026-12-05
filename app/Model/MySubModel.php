@@ -367,4 +367,17 @@ $rows = $subModel
 
 */
 
+    public function reset( bool $include_query_data = true ): static
+    {
+        if ( $include_query_data ) {
+            $this->eagerRelations = [];
+        }
+
+        return parent::reset( $include_query_data );
+    }
+
+/*
+Если не переопределить метод reset() в MySubModel, родительский ActiveRecord::reset() очистит свои внутренние условия (WHERE, ORDER BY, LIMIT), но не знает о нашем новом свойстве $this->eagerRelations. В результате при третьем шаге $orderModel->find(15) по инерции снова выполнит лишние SQL-запросы для загрузки seller и buyer.
+*/
+
 }
