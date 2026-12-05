@@ -15,6 +15,8 @@ class MySubModel extends ActiveRecord
     protected TableSchema $tableSchema;
     protected SchemaManager $schemaManager;
     protected RelationManager $relationManager;
+/** @var array<string> Список связей для жадной загрузки */
+    protected array $eagerRelations = [];
 
     public function __construct(
                          $databaseConnection,
@@ -217,4 +219,152 @@ class MySubModel extends ActiveRecord
 
         return $arRelations;
     }
+
+/**
+ * Указать связи для жадной загрузки: $model->with(['seller', 'buyer'])->findAll()
+ */
+    public function with( string | array $relations ): static
+    {
+        $list                 = is_array( $relations ) ? $relations : [$relations];
+        $this->eagerRelations = array_values( array_unique( array_merge( $this->eagerRelations, $list ) ) );
+
+        return $this;
+    }
+
+    protected function afterFind( self $self ): void
+    {
+        $self->tableSchema->uncastRow( $self );
+
+        if ( !empty( $this->eagerRelations ) ) {
+            $this->loadEagerRelations( [$self], $this->eagerRelations );
+        }
+    }
+
+    protected function afterFindAll( array $results ): void
+    {
+        foreach ( $results as $record ) {
+            $record->tableSchema->uncastRow( $record );
+        }
+
+        if ( !empty( $this->eagerRelations ) && !empty( $results ) ) {
+            $this->loadEagerRelations( $results, $this->eagerRelations );
+        }
+    }
+
+/**
+ * Жадная загрузка связей belongsTo / hasOne / hasMany за 1 запрос на каждую связь (без N+1)
+ *
+ * @param array<int, self> $records
+ * @param array<string> $relationNames
+ */
+    protected function loadEagerRelations(
+        array $records,
+        array $relationNames
+    ): void {
+        foreach ( $relationNames as $relName ) {
+            $relConfig = $this->relationManager->get( $this->table, $relName );
+            if ( $relConfig === null ) {
+                continue;
+            }
+
+            $type       = $relConfig['type'] ?? '';
+            $targetTbl  = $relConfig['table'];
+            $foreignKey = $relConfig['foreign_key'];
+            $ownerKey   = $relConfig['owner_key'] ?? 'id';
+
+            if ( $type === 'belongsTo' ) {
+                $ids = [];
+                foreach ( $records as $rec ) {
+                    $val = $rec->$foreignKey ?? null;
+                    if ( $val !== null && $val !== '' ) {
+                        $ids[$val] = $val;
+                    }
+                }
+
+                if ( empty( $ids ) ) {
+                    foreach ( $records as $rec ) {
+                        $rec->setCustomData( $relName, null );
+                    }
+                    continue;
+                }
+
+                $relatedModel = $this->createRelatedModel( $targetTbl );
+                $relatedRows  = $relatedModel->in( $ownerKey, array_values( $ids ) )->findAll();
+
+                $indexed = [];
+                foreach ( $relatedRows as $rRow ) {
+                    $indexed[$rRow->$ownerKey] = $rRow;
+                }
+
+                foreach ( $records as $rec ) {
+                    $fkVal = $rec->$foreignKey ?? null;
+                    $rec->setCustomData( $relName, ( $fkVal !== null && isset( $indexed[$fkVal] ) ) ? $indexed[$fkVal] : null );
+                }
+            } elseif ( $type === 'hasMany' || $type === 'hasOne' ) {
+                $ownerIds = [];
+                foreach ( $records as $rec ) {
+                    $val = $rec->$ownerKey ?? null;
+                    if ( $val !== null && $val !== '' ) {
+                        $ownerIds[$val] = $val;
+                    }
+                }
+
+                if ( empty( $ownerIds ) ) {
+                    foreach ( $records as $rec ) {
+                        $rec->setCustomData( $relName, $type === 'hasMany' ? [] : null );
+                    }
+                    continue;
+                }
+
+                $relatedModel = $this->createRelatedModel( $targetTbl );
+                $childRows    = $relatedModel->in( $foreignKey, array_values( $ownerIds ) )->findAll();
+
+                $grouped = [];
+                foreach ( $childRows as $cRow ) {
+                    $grouped[$cRow->$foreignKey][] = $cRow;
+                }
+
+                foreach ( $records as $rec ) {
+                    $pkVal = $rec->$ownerKey ?? null;
+                    $list  = ( $pkVal !== null && isset( $grouped[$pkVal] ) ) ? $grouped[$pkVal] : [];
+                    $rec->setCustomData( $relName, $type === 'hasMany' ? $list : ( $list[0] ?? null ) );
+                }
+            }
+        }
+    }
+
+/*
+ Как проверить работу with() на ваших таблицах
+
+1. Загрузка связей belongsTo (например, для orders или invoices):php
+$orderModel = new MySubModel($this->db, 'orders', $this->schemaManager, $this->relationManager);
+$orders     = $orderModel->with(['seller', 'buyer'])->findAll();
+
+foreach ($orders as $order) {
+    // Обращаемся напрямую к загруженным объектам компаний без доп. SQL-запросов:
+    $sellerName = $order->seller?->name ?? '—';
+    $buyerName  = $order->buyer?->name ?? '—';
+}
+Используйте код с осторожностью.
+2. Загрузка обратных связей hasMany (например, для companies):php
+$companyModel = new MySubModel($this->db, 'companies', $this->schemaManager, $this->relationManager);
+$company      = $companyModel->with(['opf', 'bank_accounts', 'contacts'])->find(1);
+
+echo $company->opf->short_name;          // belongsTo -> __dict_opf
+echo count($company->bank_accounts);     // hasMany -> company_bank_accounts
+Используйте код с осторожностью.
+3. Использование в MySubModelController::index():
+Можно автоматически подгружать все belongsTo связи текущей таблицы перед findAll(), чтобы в шаблоне control_form.tpl.html были доступны полные объекты связанных записей, а не только заголовок из getSelectOptions():php
+$belongsToNames = array_keys(array_filter(
+    $this->relationManager->forTable($this->tableName),
+    fn(array $rel): bool => ($rel['type'] ?? '') === 'belongsTo'
+));
+
+$rows = $subModel
+    ->with($belongsToNames)
+    ->applyQuery($_GET, onlyDisplayed: true)
+    ->findAll();
+
+*/
+
 }
