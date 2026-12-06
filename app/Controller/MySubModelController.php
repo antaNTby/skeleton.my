@@ -14,6 +14,8 @@ use Throwable;
 class MySubModelController extends BaseController
 {
 
+    public const PATH = '/MySubs/';
+
     /**
      * Список записей: GET /mysubs/@table
      */
@@ -138,14 +140,14 @@ class MySubModelController extends BaseController
             'recordId'  => null,
             'row'       => [],
             'controls'  => $controls,
-            'actionUrl' => "/mysubs/{$this->tableName}/store",
-            'backUrl' => "/mysubs/{$this->tableName}",
+            'actionUrl' => self::PATH . "{$this->tableName}/store",
+            'backUrl' => self::PATH . "{$this->tableName}",
             'errors' => [],
         ] );
     }
 
     /**
-     * Сохранение новой записи: POST /mysubs/@table/store
+     * Сохранение новой записи: POSTself:PATH. @table/store
      */
     public function store( string $table ): void
     {
@@ -162,12 +164,12 @@ class MySubModelController extends BaseController
             $saveMode = (string) ( $postData['save_mode'] ?? 'exit' );
 
             if ( $saveMode === 'stay' && $newId !== null ) {
-                $this->app->redirect( "/mysubs/{$this->tableName}/edit/{$newId}" );
+                $this->app->redirect( self::PATH . "{$this->tableName}/edit/{$newId}" );
 
                 return;
             }
 
-            $this->app->redirect( "/mysubs/{$this->tableName}" );
+            $this->app->redirect( self::PATH . "{$this->tableName}" );
         } catch ( Throwable $e ) {
             $selectOptions = $subModel->getSelectOptions();
             $controls      = SmartyControl::forTable(
@@ -182,15 +184,15 @@ class MySubModelController extends BaseController
                 'recordId'  => null,
                 'row'       => $postData,
                 'controls'  => $controls,
-                'actionUrl' => "/mysubs/{$this->tableName}/store",
-                'backUrl' => "/mysubs/{$this->tableName}",
+                'actionUrl' => self::PATH . "{$this->tableName}/store",
+                'backUrl' => self::PATH . "{$this->tableName}",
                 'errors' => [$e->getMessage()],
             ] );
         }
     }
 
     /**
-     * Форма редактирования записи: GET /mysubs/@table/edit/@id
+     * Форма редактирования записи: GETself:PATH. @table/edit/@id
      */
     public function edit(
         string $table,
@@ -220,14 +222,14 @@ class MySubModelController extends BaseController
             'recordId'  => $id,
             'row'       => $record->getData(),
             'controls'  => $controls,
-            'actionUrl' => "/mysubs/{$this->tableName}/update/{$id}",
-            'backUrl' => "/mysubs/{$this->tableName}",
+            'actionUrl' => self::PATH . "{$this->tableName}/update/{$id}",
+            'backUrl' => self::PATH . "{$this->tableName}",
             'errors' => [],
         ] );
     }
 
     /**
-     * Обновление существующей записи: POST /mysubs/@table/update/@id
+     * Обновление существующей записи: POSTself:PATH. @table/update/@id
      */
     public function update(
         string $table,
@@ -251,12 +253,12 @@ class MySubModelController extends BaseController
 
             $saveMode = (string) ( $postData['save_mode'] ?? 'exit' );
             if ( $saveMode === 'stay' ) {
-                $this->app->redirect( "/mysubs/{$this->tableName}/edit/{$id}" );
+                $this->app->redirect( self::PATH . "{$this->tableName}/edit/{$id}" );
 
                 return;
             }
 
-            $this->app->redirect( "/mysubs/{$this->tableName}" );
+            $this->app->redirect( self::PATH . "{$this->tableName}" );
         } catch ( Throwable $e ) {
             $selectOptions = $subModel->getSelectOptions();
             $controls      = SmartyControl::forTable(
@@ -271,15 +273,15 @@ class MySubModelController extends BaseController
                 'recordId'  => $id,
                 'row'       => $record->getData(),
                 'controls'  => $controls,
-                'actionUrl' => "/mysubs/{$this->tableName}/update/{$id}",
-                'backUrl' => "/mysubs/{$this->tableName}",
+                'actionUrl' => self::PATH . "{$this->tableName}/update/{$id}",
+                'backUrl' => self::PATH . "{$this->tableName}",
                 'errors' => [$e->getMessage()],
             ] );
         }
     }
 
     /**
-     * Удаление записи: POST /mysubs/@table/delete/@id
+     * Удаление записи: POSTself:PATH. @table/delete/@id
      */
     public function delete(
         string $table,
@@ -294,7 +296,7 @@ class MySubModelController extends BaseController
             $record->delete();
         }
 
-        $this->app->redirect( "/mysubs/{$this->tableName}" );
+        $this->app->redirect( self::PATH . "{$this->tableName}" );
     }
 
 }
