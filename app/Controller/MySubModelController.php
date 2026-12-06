@@ -4,7 +4,6 @@ declare ( strict_types = 1 );
 
 namespace App\Controller;
 
-use App\Model\MySubModel;
 use App\Utils\Schema\RelationManager;
 use App\Utils\Schema\SchemaManager;
 use App\Utils\Schema\SmartyControl;
@@ -14,7 +13,6 @@ use Throwable;
 
 class MySubModelController extends BaseController
 {
-    private string $tableName = '';
 
     /**
      * Список записей: GET /mysubs/@table
@@ -299,47 +297,4 @@ class MySubModelController extends BaseController
         $this->app->redirect( "/mysubs/{$this->tableName}" );
     }
 
-    /**
-     * Валидация имени таблицы по белому списку SchemaManager
-     */
-    private function initTable( string $table ): void
-    {
-        if ( !$this->schemaManager->has( $table ) ) {
-            $this->app->notFound();
-            exit;
-        }
-
-        $this->tableName = $table;
-    }
-
-    private function createModel(): MySubModel
-    {
-        return new MySubModel(
-            $this->db,
-            $this->tableName,
-            $this->schemaManager,
-            $this->relationManager
-        );
-    }
-
-    /**
-     * Рендеринг индивидуального шаблона таблицы или fallback на MySubs/default/{method}
-     */
-    private function _render(
-        string $method = 'index',
-        array  $data = []
-    ): void {
-        $templateName = 'MySubs/' . $this->tableName . '/' . $method;
-        $templatePath = str_replace(
-            ['/', '\\'],
-            DIRECTORY_SEPARATOR,
-            TEMPLATE_DIR . DIRECTORY_SEPARATOR . $templateName . '.tpl.html'
-        );
-
-        if ( !is_file( $templatePath ) ) {
-            $templateName = 'MySubs/default/' . $method;
-        }
-
-        $this->app->renderSmarty( $templateName, ['template_data' => $data] );
-    }
 }
