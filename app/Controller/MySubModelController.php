@@ -24,7 +24,7 @@ class MySubModelController extends BaseController
         $this->initTable( $table );
 
         $queryParams = $this->app->request()->query->getData();
-        $baseUrl     = "/mysubs/{$this->tableName}";
+        $baseUrl     = self::PATH . "{$this->tableName}";
 
         // 1. Подсчёт общего количества записей по текущим фильтрам
         $countModel = $this->createModel();

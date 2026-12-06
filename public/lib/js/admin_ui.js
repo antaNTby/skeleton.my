@@ -112,7 +112,7 @@ Array.from(forms).forEach(form => {
 });
 
 
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function () {
     // 1. Находим все формы пагинаторов на странице
     const forms = document.querySelectorAll('.csp-paginator-form');
     if (!forms.length) return;
@@ -120,7 +120,40 @@ document.addEventListener('DOMContentLoaded', function() {
     // Собираем все инпуты для последующей синхронизации значений между ними
     const allInputs = document.querySelectorAll('.csp-paginator-input');
 
-    forms.forEach(form => {
+    // Локальный debounce (на случай, если глобальный не подключён)
+    function localDebounce(fn, delay) {
+        let timer = null;
+        return function () {
+            const args = arguments;
+            const ctx = this;
+            clearTimeout(timer);
+            timer = setTimeout(function () {
+                fn.apply(ctx, args);
+            }, delay);
+        };
+    }
+
+    // Включение спиннера во ВСЕХ пагинаторах одновременно
+    function startAllSpinners() {
+        forms.forEach(function (f) {
+            const div = f.querySelector('.csp-paginator-divider');
+            const spin = f.querySelector('.csp-paginator-spinner');
+            if (div) div.classList.add('d-none');
+            if (spin) spin.classList.remove('d-none');
+        });
+    }
+
+    // Отключение спиннера во ВСЕХ пагинаторах
+    function stopAllSpinners() {
+        forms.forEach(function (f) {
+            const div = f.querySelector('.csp-paginator-divider');
+            const spin = f.querySelector('.csp-paginator-spinner');
+            if (div) div.classList.remove('d-none');
+            if (spin) spin.classList.add('d-none');
+        });
+    }
+
+    forms.forEach(function (form) {
         const input = form.querySelector('.csp-paginator-input');
         const divider = form.querySelector('.csp-paginator-divider');
         const spinner = form.querySelector('.csp-paginator-spinner');
@@ -137,62 +170,59 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
 
-        // Включение спиннера во ВСЕХ пагинаторах одновременно
-        function startAllSpinners() {
-            forms.forEach(f => {
-                const div = f.querySelector('.csp-paginator-divider');
-                const spin = f.querySelector('.csp-paginator-spinner');
-                if (div) div.classList.add('d-none');
-                if (spin) spin.classList.remove('d-none');
-            });
-        }
-
-        // Отключение спиннера во ВСЕХ пагинаторах
-        function stopAllSpinners() {
-            forms.forEach(f => {
-                const div = f.querySelector('.csp-paginator-divider');
-                const spin = f.querySelector('.csp-paginator-spinner');
-                if (div) div.classList.remove('d-none');
-                if (spin) spin.classList.add('d-none');
-            });
-        }
-
-        // Функция редиректа
+        // Функция редиректа с сохранением всех текущих GET-фильтров и поиска
         function triggerRedirect() {
             const p = parseInt(input.value, 10);
 
             if (p >= 1 && p <= totalPages) {
-                const baseUrl = form.getAttribute('data-base-url');
-                const limit   = form.getAttribute('data-limit');
-                const sort    = form.getAttribute('data-sort');
-                const dir     = form.getAttribute('data-dir');
+                const rawBaseUrl = form.getAttribute('data-base-url') || window.location.pathname;
+                const url = new URL(rawBaseUrl, window.location.origin);
 
-                // Исправленный URL с обязательным сегментом /direction/
-                window.location.href = baseUrl + '/page/' + p + '/limit/' + limit + '/sort/' + sort + '/' + dir;
+                // Копируем все текущие GET-параметры (filter[...], search и др.)
+                const currentParams = new URLSearchParams(window.location.search);
+                currentParams.forEach(function (val, key) {
+                    url.searchParams.set(key, val);
+                });
+
+                // Устанавливаем целевую страницу и актуальные параметры пагинатора
+                url.searchParams.set('page', String(p));
+
+                const limit = form.getAttribute('data-limit');
+                const sort  = form.getAttribute('data-sort');
+                const dir   = form.getAttribute('data-dir');
+
+                if (limit) url.searchParams.set('limit', limit);
+                if (sort)  url.searchParams.set('sort', sort);
+                if (dir)   url.searchParams.set('dir', dir);
+
+                window.location.href = url.toString();
             } else {
                 stopAllSpinners();
-                // Подсвечиваем ошибку на всех инпутах для наглядности
-                allInputs.forEach(inp => inp.classList.add('is-invalid'));
-                setTimeout(() => allInputs.forEach(inp => inp.classList.remove('is-invalid')), 800);
+                allInputs.forEach(function (inp) {
+                    inp.classList.add('is-invalid');
+                });
+                setTimeout(function () {
+                    allInputs.forEach(function (inp) {
+                        inp.classList.remove('is-invalid');
+                    });
+                }, 800);
             }
         }
 
-        // Дебаунс редиректа
-        const debouncedRedirect = debounce(() => {
+        const debouncedRedirect = localDebounce(function () {
             triggerRedirect();
-        }, 400);
+        }, 450);
 
         // Выделение текста при фокусе
-        input.addEventListener('focus', function() {
+        input.addEventListener('focus', function () {
             this.select();
         });
 
         // Обработка ввода
-        input.addEventListener('input', function() {
+        input.addEventListener('input', function () {
             const currentVal = input.value;
 
-            // Синхронизируем значение со всеми остальными пагинаторами на лету
-            allInputs.forEach(inp => {
+            allInputs.forEach(function (inp) {
                 if (inp !== input) inp.value = currentVal;
             });
 
@@ -206,7 +236,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
 
         // Обработка отправки формы (нажатие Enter)
-        form.addEventListener('submit', function(event) {
+        form.addEventListener('submit', function (event) {
             event.preventDefault();
             if (input.value.trim() === '') return;
 
@@ -215,6 +245,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 });
+
 
 
 document.addEventListener('DOMContentLoaded', function () {

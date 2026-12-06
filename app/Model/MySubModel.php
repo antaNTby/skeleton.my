@@ -151,6 +151,7 @@ class MySubModel extends ActiveRecord
         }
 
         // 4. Сортировка и LIMIT/OFFSET (только для основной выборки строк)
+
         if ( $applyPagination ) {
             $sortCol = (string) ( $queryParams['sort'] ?? $pk );
             $dir     = strtoupper( (string) ( $queryParams['dir'] ?? 'ASC' ) ) === 'DESC' ? 'DESC' : 'ASC';
@@ -160,81 +161,18 @@ class MySubModel extends ActiveRecord
             }
             $this->orderByColumn( $sortCol, $dir );
 
-            $page   = max( 1, (int) ( $queryParams['page'] ?? 1 ) );
-            $limit  = max( 1, min( 200, (int) ( $queryParams['limit'] ?? 20 ) ) );
-            $offset = ( $page - 1 ) * $limit;
-
-            $this->limit( $offset, $limit );
+            // Если явно переданы $offset и $limit из MyPaginator — используем их
+            if ( $offset !== null && $limit !== null ) {
+                $this->limit( $offset, $limit );
+            } elseif ( ( $queryParams['limit'] ?? '' ) !== 'all' ) {
+                $page      = max( 1, (int) ( $queryParams['page'] ?? 1 ) );
+                $calcLimit = max( 1, min( 200, (int) ( $queryParams['limit'] ?? 32 ) ) );
+                $this->limit( ( $page - 1 ) * $calcLimit, $calcLimit );
+            }
         }
 
         return $this;
-    }
 
-    public function applyQuery_OLDS(
-        array $queryParams = [],
-        bool  $onlyDisplayed = true
-    ): static
-    {
-        $schema = $this->tableSchema;
-        $pk     = $schema->primaryKey;
-
-        // 1. Выбираем только разрешённые для показа колонки (обязательно включая PK и внешние ключи для with)
-        if ( $onlyDisplayed && !empty( $schema->displayedFields ) ) {
-            $cols = $schema->displayedFields;
-            if ( !in_array( $pk, $cols, true ) ) {
-                array_unshift( $cols, $pk );
-            }
-
-            // Если заказана жадная загрузка belongsTo — гарантируем наличие их foreign_key в SELECT
-            foreach ( $this->eagerRelations as $relName ) {
-                $rel = $this->relationManager->get( $this->table, $relName );
-                if ( ( $rel['type'] ?? '' ) === 'belongsTo' && !empty( $rel['foreign_key'] ) ) {
-                    $fk = $rel['foreign_key'];
-                    if ( !in_array( $fk, $cols, true ) ) {
-                        $cols[] = $fk;
-                    }
-                }
-            }
-
-            $this->select( ...$cols );
-        }
-
-        // 2. Точные фильтры (?filter[status]=active&filter[seller_id]=5) по filterFields
-        $filters = is_array( $queryParams['filter'] ?? null ) ? $queryParams['filter'] : [];
-        foreach ( $filters as $field => $value ) {
-            if ( $value === '' || $value === null ) {
-                continue;
-            }
-            if ( !in_array( $field, $schema->filterFields, true ) ) {
-                continue;
-            }
-            $this->eq( $field, $value );
-        }
-
-        // 3. Поиск (?search=...) по searchFields
-        $search = trim( (string) ( $queryParams['search'] ?? '' ) );
-        if ( $search !== '' && !empty( $schema->searchFields ) ) {
-            $this->startWrap();
-            foreach ( $schema->searchFields as $index => $field ) {
-                if ( $index === 0 ) {
-                    $this->like( $field, "%{$search}%" );
-                } else {
-                    $this->orLike( $field, "%{$search}%" );
-                }
-            }
-            $this->endWrap( 'AND' );
-        }
-
-        // 4. Безопасная сортировка (?sort=id&dir=ASC) по sortFields
-        $sortCol = (string) ( $queryParams['sort'] ?? $pk );
-        $dir     = strtoupper( (string) ( $queryParams['dir'] ?? 'ASC' ) ) === 'DESC' ? 'DESC' : 'ASC';
-
-        if ( !in_array( $sortCol, $schema->sortFields, true ) ) {
-            $sortCol = $pk;
-        }
-        $this->orderByColumn( $sortCol, $dir );
-
-        return $this;
     }
 
     /**
