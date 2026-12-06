@@ -12,17 +12,9 @@ use flight\database\SimplePdo;
 use flight\Engine;
 use Throwable;
 
-class MySubModelController
+class MySubModelController extends BaseController
 {
     private string $tableName = '';
-
-    public function __construct(
-        private readonly Engine          $app,
-        private readonly SimplePdo       $db,
-        private readonly SchemaManager   $schemaManager,
-        private readonly RelationManager $relationManager,
-    ) {
-    }
 
     /**
      * Список записей: GET /mysubs/@table
