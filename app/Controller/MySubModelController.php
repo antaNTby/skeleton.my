@@ -128,9 +128,16 @@ class MySubModelController extends BaseController
 
         $subModel      = $this->createModel();
         $selectOptions = $subModel->getSelectOptions();
-        $controls      = SmartyControl::forTable(
+
+### Небольшой бонус для кнопок «+ Добавить ...» (`?company_id=5`):
+### В `MySubModelController::create()` можно сразу передавать GET-параметры как значения по умолчанию в `SmartyControl::forTable`:
+### ```php
+
+        $prefillData = $this->app->request()->query->getData();
+
+        $controls = SmartyControl::forTable(
             tableName: $this->tableName,
-            rowData: [],
+            rowData: $prefillData,
             selectOptions: $selectOptions
         );
 
@@ -200,14 +207,17 @@ class MySubModelController extends BaseController
     ): void {
         $this->initTable( $table );
 
-        $subModel = $this->createModel();
-        $record   = $subModel->find( $id );
+        $subModel  = $this->createModel();
+        $relations = $subModel->getEditRelations();
+        $record    = !empty( $relations ) ? $subModel->with( $relations )->find( $id ) : $subModel->find( $id );
 
         if ( !$record || !$record->isHydrated() ) {
             $this->app->notFound();
 
             return;
         }
+
+        bdump( $record );
 
         $selectOptions = $subModel->getSelectOptions();
         $controls      = SmartyControl::forTable(
@@ -220,6 +230,7 @@ class MySubModelController extends BaseController
             'tableName' => $this->tableName,
             'isEdit'    => true,
             'recordId'  => $id,
+            'record'    => $record,
             'row'       => $record->getData(),
             'controls'  => $controls,
             'actionUrl' => self::PATH . "{$this->tableName}/update/{$id}",

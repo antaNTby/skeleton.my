@@ -21,4 +21,11 @@ class CompaniesModel extends MySubModel
 
         return substr( $digits, 0, 3 ) . ' ' . substr( $digits, 3, 3 ) . ' ' . substr( $digits, 6, 3 );
     }
+
+    public function getEditRelations(): array
+    {
+        // Убедитесь, что имена ключей совпадают с именами hasMany в вашей карте связей (RelationManager)
+        return ['bank_accounts', 'contacts', 'employees'];
+    }
+
 }

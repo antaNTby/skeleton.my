@@ -42,6 +42,31 @@ class MySubModel extends ActiveRecord
     }
 
 /**
+ * Список связей для жадной загрузки на странице редактирования (переопределяется в дочерних моделях)
+ * @return array<string>
+ */
+    public function getEditRelations(): array
+    {
+        return [];
+    }
+
+/**
+ * Перехватываем ленивое обращение к связям ($record->bank_accounts),
+ * чтобы не срабатывал штатный ActiveRecord::getRelation() с 1 аргументом
+ */
+    public function &getRelation( string $name )
+    {
+        if ( $this->relationManager->get( $this->table, $name ) !== null ) {
+            $this->loadMyEagerRelations( [$this], [$name] );
+            $result = $this->$name ?? null;
+
+            return $result;
+        }
+
+        return parent::getRelation( $name );
+    }
+
+/**
  * Фабричный метод: возвращает экземпляр кастомной модели (например, CompaniesModel),
  * если она существует, иначе — базовый MySubModel.
  */

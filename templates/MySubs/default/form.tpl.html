@@ -55,6 +55,7 @@
             {/foreach}
 
             {* 2. Основные видимые поля формы в двухколоночной сетке Bootstrap 5.3 *}
+            {block FORM_FIELDS}
             <div class="row g-3">
                 {foreach $controls as $fieldName => $control}
                     {if $control->getType() === 'hidden'}
@@ -67,6 +68,7 @@
                     </div>
                 {/foreach}
             </div>
+            {/block}
 
             {* 3. Системные метки времени (только для режима редактирования) *}
             {if $isEdit && (isset($row.created_at) || isset($row.updated_at))}
@@ -98,6 +100,11 @@
             </div>
         </div>
     </form>
+
+    {* Блок для связанных таблиц/вкладок в индивидуальных шаблонах *}
+    {block AFTER_FORM}
+Блок для связанных таблиц/вкладок в индивидуальных шаблонах
+    {/block}
 
 </div>
 {/block}
