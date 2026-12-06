@@ -93,9 +93,13 @@ class MySubModel extends ActiveRecord
      */
 
     public function applyQuery(
+
         array $queryParams = [],
         bool  $onlyDisplayed = true,
-        bool  $applyPagination = true
+        bool  $applyPagination = true,
+        ?int  $offset = null,
+        ?int  $limit = null
+
     ): static {
         $schema = $this->tableSchema;
         $pk     = $schema->primaryKey;

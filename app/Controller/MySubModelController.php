@@ -27,28 +27,33 @@ class MySubModelController
     /**
      * Список записей: GET /mysubs/@table
      */
-
     public function index( string $table ): void
     {
         $this->initTable( $table );
 
         $queryParams = $this->app->request()->query->getData();
-        $page        = max( 1, (int) ( $queryParams['page'] ?? 1 ) );
-        $limit       = max( 1, min( 200, (int) ( $queryParams['limit'] ?? 20 ) ) );
+        $baseUrl     = "/mysubs/{$this->tableName}";
 
-        // 1. Подсчёт общего количества записей с учётом фильтров и поиска
+        // 1. Подсчёт общего количества записей по текущим фильтрам
         $countModel = $this->createModel();
         $totalRows  = $countModel
             ->applyQuery( $queryParams, onlyDisplayed: false, applyPagination: false )
             ->count();
 
-        $totalPages = max( 1, (int) ceil( $totalRows / $limit ) );
-        if ( $page > $totalPages ) {
-            $page                = $totalPages;
-            $queryParams['page'] = $page;
+        // 2. Инициализация вашего MyPaginator
+        $paginator = new \App\Utils\MyPaginator();
+        $paginator->setItemCount( $totalRows );
+
+        $rawLimit = $queryParams['limit'] ?? 32; // ваш дефолт 32 из MyPaginator
+        if ( $rawLimit === 'all' && $totalRows > 0 ) {
+            $paginator->setItemsPerPage( $totalRows );
+        } else {
+            $paginator->setItemsPerPage( max( 1, (int) $rawLimit ) );
         }
 
-        // 2. Выборка текущей страницы с подгрузкой belongsTo связей
+        $paginator->setPage( max( 1, (int) ( $queryParams['page'] ?? 1 ) ) );
+
+        // 3. Выборка записей текущей страницы с учётом offset и length из MyPaginator
         $belongsToNames = array_keys( array_filter(
             $this->relationManager->forTable( $this->tableName ),
             fn( array $rel ): bool => ( $rel['type'] ?? '' ) === 'belongsTo'
@@ -59,45 +64,49 @@ class MySubModelController
 
         $rows = $subModel
             ->with( $belongsToNames )
-            ->applyQuery( $queryParams, onlyDisplayed: true, applyPagination: true )
+            ->applyQuery(
+                queryParams: $queryParams,
+                onlyDisplayed: true,
+                applyPagination: true,
+                offset: $paginator->getOffset(),
+                limit: $paginator->getLength()
+            )
             ->findAll();
 
-        // 3. Готовим ссылки для сортировки (с сохранением filter, search, limit и сбросом page на 1)
-        $baseUrl     = "/mysubs/{$this->tableName}";
+        // 4. Ссылки сортировки (сохраняем filter, search и текущий limit)
         $currentSort = (string) ( $queryParams['sort'] ?? $schema->primaryKey );
         $currentDir  = strtoupper( (string) ( $queryParams['dir'] ?? 'ASC' ) ) === 'DESC' ? 'DESC' : 'ASC';
 
+        $urlBuilder = function ( array $overrideParams ) use ( $baseUrl, $queryParams ): string {
+            $merged = array_merge( $queryParams, $overrideParams );
+            // Убираем старый параметр dir, если используется direction (или синхронизируем оба)
+            if ( isset( $merged['direction'] ) ) {
+                $merged['dir'] = $merged['direction'];
+                unset( $merged['direction'] );
+            }
+
+            return $baseUrl . '?' . http_build_query( $merged );
+        };
+
         $sortUrls = [];
         foreach ( $schema->sortFields as $field ) {
-            $nextDir = ( $currentSort === $field && $currentDir === 'ASC' ) ? 'DESC' : 'ASC';
-            $params  = array_merge( $queryParams, [
-                'sort' => $field,
-                'dir'  => $nextDir,
-                'page' => 1,
+            $nextDir          = ( $currentSort === $field && $currentDir === 'ASC' ) ? 'DESC' : 'ASC';
+            $sortUrls[$field] = $urlBuilder( [
+                'sort'  => $field,
+                'dir'   => $nextDir,
+                'page'  => 1,
+                'limit' => $rawLimit,
             ] );
-            $sortUrls[$field] = $baseUrl . '?' . http_build_query( $params );
         }
 
-        // 4. Готовим ссылки для страниц пагинации (окно +-2 страницы вокруг текущей)
-        $pageUrls  = [];
-        $startPage = max( 1, $page - 2 );
-        $endPage   = min( $totalPages, $page + 2 );
-
-        for ( $p = $startPage; $p <= $endPage; $p++ ) {
-            $pageUrls[$p] = $baseUrl . '?' . http_build_query( array_merge( $queryParams, ['page' => $p] ) );
-        }
-
-        $pagination = [
-            'page'       => $page,
-            'limit'      => $limit,
-            'totalRows'  => $totalRows,
-            'totalPages' => $totalPages,
-            'prevUrl'    => $page > 1 ? $baseUrl . '?' . http_build_query( array_merge( $queryParams, ['page' => $page - 1] ) ) : null,
-            'nextUrl'    => $page < $totalPages ? $baseUrl . '?' . http_build_query( array_merge( $queryParams, ['page' => $page + 1] ) ) : null,
-            'firstUrl'   => $startPage > 1 ? $baseUrl . '?' . http_build_query( array_merge( $queryParams, ['page' => 1] ) ) : null,
-            'lastUrl'    => $endPage < $totalPages ? $baseUrl . '?' . http_build_query( array_merge( $queryParams, ['page' => $totalPages] ) ) : null,
-            'pages'      => $pageUrls,
-        ];
+        // 5. Получаем готовую структуру пагинатора (с лимитами 8, 16, 32, 64, 128, 256 и "Показать всё")
+        $paginatorData = $paginator->render(
+            baseUrl: $baseUrl,
+            sort: $currentSort,
+            direction: $currentDir,
+            availableLimits: [],
+            urlBuilder: $urlBuilder
+        );
 
         $activeFilters  = is_array( $queryParams['filter'] ?? null ) ? $queryParams['filter'] : [];
         $relationLabels = $subModel->getSelectOptions();
@@ -114,44 +123,7 @@ class MySubModelController
             'relationLabels' => $relationLabels,
             'queryParams'    => $queryParams,
             'sortUrls'       => $sortUrls,
-            'pagination'     => $pagination,
-        ] );
-    }
-
-    public function index_OLD( string $table ): void
-    {
-        $this->initTable( $table );
-
-        $subModel = $this->createModel();
-        $schema   = $subModel->schema();
-
-        // Подгружаем все belongsTo связи текущей таблицы (для доступа к объектам связей в шаблоне)
-        $belongsToNames = array_keys( array_filter(
-            $this->relationManager->forTable( $this->tableName ),
-            fn( array $rel ): bool => ( $rel['type'] ?? '' ) === 'belongsTo'
-        ) );
-
-        $queryParams = $this->app->request()->query->getData();
-
-        $rows = $subModel
-            ->with( $belongsToNames )
-            ->applyQuery( $queryParams, onlyDisplayed: true )
-            ->findAll();
-
-        $activeFilters  = is_array( $queryParams['filter'] ?? null ) ? $queryParams['filter'] : [];
-        $relationLabels = $subModel->getSelectOptions();
-        $filterControls = SmartyControl::forFilters( $schema, $activeFilters, $relationLabels, $this->relationManager );
-
-        $this->_render( 'control_form', [
-            'pageTitle' => ucfirst( $this->tableName ),
-            'tableName' => $this->tableName,
-            'baseUrl'   => "/mysubs/{$this->tableName}",
-            'schema'         => $schema,
-            'rows'           => $rows,
-            'totalRows'      => count( $rows ),
-            'filterControls' => $filterControls,
-            'relationLabels' => $relationLabels,
-            'queryParams'    => $queryParams,
+            'paginator'      => $paginatorData,
         ] );
     }
 

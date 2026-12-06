@@ -4,6 +4,8 @@ declare ( strict_types = 1 );
 namespace App\Utils;
 
 use Flight; // Добавьте этот импорт в начало файла
+use Smarty\Smarty;
+
 /**
  * Автономный класс вычисления математики пагинации.
  * На основе архитектурной логики Nette Paginator.
@@ -285,13 +287,13 @@ class MyPaginator
         $pages  = array_filter( $merged, fn( $p ) => $p > 0 && $p <= $totalPages );
         sort( $pages );
 
-        // Формируем финальную ленту, подставляя строку '...' в местах разрывов
+        // Формируем финальную ленту, подставляя строку ' ...' в местах разрывов
         $result = [];
         for ( $i = 0; $i < count( $pages ); $i++ ) {
             $result[] = $pages[$i];
 
             if ( isset( $pages[$i + 1] ) && ( $pages[$i + 1] - $pages[$i] ) > 1 ) {
-                $result[] = '...';
+                $result[] = ' ...';
             }
         }
 
@@ -325,19 +327,20 @@ class MyPaginator
     }
 
     public function render(
-        string   $base,
+        string   $baseUrl,
         string   $sort,
         string   $direction,
         array    $availableLimits,
-        callable $urlBuilder
+        callable $urlBuilder,
+        ?string  $templatePath = null
     ): array {
-        $totalCount   = $this->getItemCount();
+        $totalCount   = $this->getItemCount() ?? 0;
         $itemsPerPage = $this->getItemsPerPage();
-        $isAll        = ( $itemsPerPage === $totalCount );
+        $isAll        = ( $totalCount > 0 && $itemsPerPage >= $totalCount && ( $availableLimits === [] || !in_array( $itemsPerPage, $availableLimits, true ) ) );
 
         // 1. Генерируем опции для выпадающего списка лимитов
-        $limitOptions    = [];
         $availableLimits = ( $availableLimits === [] ) ? $this->availableLimits : $availableLimits;
+        $limitOptions    = [];
 
         foreach ( $availableLimits as $lim ) {
             $limitOptions[] = [
@@ -360,12 +363,10 @@ class MyPaginator
             'direction' => $direction,
         ] );
 
-        $subBaseUrl = 'admin/dpt/subs' . '/' . $base;
-
-        // 3. Формируем массив данных в зависимости от режима
+        // 3. Формируем массив данных
         if ( $isAll ) {
             $paginatorArray = [
-                'isAll'         => $isAll,
+                'is_all'        => true,
                 'current'       => 1,
                 'total_pages'   => 1,
                 'total_items'   => $totalCount,
@@ -376,28 +377,31 @@ class MyPaginator
                 'is_first'      => true,
                 'is_last'       => true,
                 'pages'         => [],
-                'all_url'       => $allUrl,
-                'prev_url'      => $urlBuilder( ['page' => 1, 'limit' => 'all', 'sort' => $sort, 'direction' => $direction] ),
-                'next_url'      => $urlBuilder( ['page' => 1, 'limit' => 'all', 'sort' => $sort, 'direction' => $direction] ),
-                'sub_base_url'  => $subBaseUrl,
+                'prev_url'      => $allUrl,
+                'next_url'      => $allUrl,
+                'start_url'     => $allUrl,
+                'end_url'       => $allUrl,
+                'sub_base_url'  => $baseUrl,
                 'current_limit' => 'all',
                 'current_sort'  => $sort,
                 'current_dir'   => $direction,
                 'limit_options' => $limitOptions,
+                'all_url'       => $allUrl,
             ];
         } else {
-            $totalPages = $this->getPageCount() ?: 1; // Защита от 0 страниц
+            $totalPages = $this->getPageCount() ?: 1;
             $rawPages   = $this->getSlidingPages( 2 );
             $pages      = [];
 
             foreach ( $rawPages as $p ) {
-                if ( $p === '...' ) {
+                if ( $p === ' ...' ) {
                     $pages[] = [
-                        'number'   => 0,
+                        'number'   => ' ...',
                         'active'   => false,
                         'disabled' => true,
-                        'href'     => '#',
+                        'href'     => ' #',
                     ];
+
                 } else {
                     $pages[] = [
                         'number'   => (int) $p,
@@ -414,7 +418,7 @@ class MyPaginator
             }
 
             $paginatorArray = [
-                'isAll'         => $isAll,
+                'is_all'        => false,
                 'current'       => $this->getPage(),
                 'total_pages'   => $totalPages,
                 'total_items'   => $totalCount,
@@ -429,7 +433,7 @@ class MyPaginator
                 'next_url'      => $urlBuilder( ['page' => min( $totalPages, $this->getPage() + 1 ), 'limit' => $itemsPerPage, 'sort' => $sort, 'direction' => $direction] ),
                 'start_url'     => $urlBuilder( ['page' => 1, 'limit' => $itemsPerPage, 'sort' => $sort, 'direction' => $direction] ),
                 'end_url'       => $urlBuilder( ['page' => $totalPages, 'limit' => $itemsPerPage, 'sort' => $sort, 'direction' => $direction] ),
-                'sub_base_url'  => $subBaseUrl,
+                'sub_base_url'  => $baseUrl,
                 'current_limit' => $itemsPerPage,
                 'current_sort'  => $sort,
                 'current_dir'   => $direction,
@@ -438,17 +442,24 @@ class MyPaginator
             ];
         }
 
-        // Выносим рендеринг наружу, чтобы шаблон генерировался ВСЕГДА
-        $html        = Flight::fetch( 'admin/dpt/paginator.tpl.html', ['paginator' => $paginatorArray] );
-        $html_top    = Flight::fetch( 'admin/dpt/paginator_top.tpl.html', ['paginator' => $paginatorArray] );
-        $html_bottom = Flight::fetch( 'admin/dpt/paginator_bottom.tpl.html', ['paginator' => $paginatorArray] );
+// В конце App\Utils\MyPaginator::render():
+/** @var \Smarty\Smarty $smarty */
+        $smarty = Flight::make( Smarty::class );
+
+        $renderTpl = function ( string $tpl ) use ( $smarty, $paginatorArray ): string {
+            $data = $smarty->createData( $smarty );
+            $data->assign( 'paginator', $paginatorArray );
+
+            return $smarty->fetch( $tpl, $data );
+        };
 
         return [
-            'html'        => $html,
-            'html_top'    => $html_top,
-            'html_bottom' => $html_bottom,
+            'html'        => $renderTpl( 'atoms/paginator.tpl.html' ),
+            'html_top'    => $renderTpl( 'atoms/paginator_top.tpl.html' ),
+            'html_bottom' => $renderTpl( 'atoms/paginator_bottom.tpl.html' ),
             'array'       => $paginatorArray,
         ];
+
     }
 
 }

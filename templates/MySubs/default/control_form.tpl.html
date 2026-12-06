@@ -165,55 +165,22 @@
             </table>
         </div>
 
-{* 4. Пагинация в подвале карточки *}
-{if isset($pagination.totalPages) && $pagination.totalPages > 1}
-    <div class="card-footer bg-body-tertiary d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
-        <div class="small text-body-secondary">
-            Страница <strong>{$pagination.page}</strong> из <strong>{$pagination.totalPages}</strong> (всего: {$pagination.totalRows})
-        </div>
+{assign var="paginator" value=$template_data.paginator|default:[]}
 
-        <nav aria-label="Навигация по страницам">
-            <ul class="pagination pagination-sm mb-0">
-                {* Кнопка «Назад» *}
-                <li class="page-item {if !$pagination.prevUrl}disabled{/if}">
-                    <a class="page-link" href="{$pagination.prevUrl|default:'#'|escape}" aria-label="Предыдущая">‹</a>
-                </li>
-
-                {* Первая страница и многоточие, если окно ушло вправо *}
-                {if $pagination.firstUrl}
-                    <li class="page-item">
-                        <a class="page-link" href="{$pagination.firstUrl|escape}">1</a>
-                    </li>
-                    <li class="page-item disabled">
-                        <span class="page-link">…</span>
-                    </li>
-                {/if}
-
-                {* Номера страниц в окне +-2 от текущей *}
-                {foreach $pagination.pages as $pNum => $pUrl}
-                    <li class="page-item {if $pNum === $pagination.page}active{/if}">
-                        <a class="page-link" href="{$pUrl|escape}">{$pNum}</a>
-                    </li>
-                {/foreach}
-
-                {* Многоточие и последняя страница, если окно не дошло до конца *}
-                {if $pagination.lastUrl}
-                    <li class="page-item disabled">
-                        <span class="page-link">…</span>
-                    </li>
-                    <li class="page-item">
-                        <a class="page-link" href="{$pagination.lastUrl|escape}">{$pagination.totalPages}</a>
-                    </li>
-                {/if}
-
-                {* Кнопка «Вперёд» *}
-                <li class="page-item {if !$pagination.nextUrl}disabled{/if}">
-                    <a class="page-link" href="{$pagination.nextUrl|default:'#'|escape}" aria-label="Следующая">›</a>
-                </li>
-            </ul>
-        </nav>
+{* Сверху или снизу таблицы выводим ваш готовый пагинатор *}
+{if isset($paginator.html) && $paginator.html !== ''}
+    <div class="mt-3">
+        {$paginator.html nofilter}
     </div>
 {/if}
+
+
+
+
+
+
+
+
 
 
 

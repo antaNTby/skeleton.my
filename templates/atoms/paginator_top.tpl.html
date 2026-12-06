@@ -1,0 +1,61 @@
+{if isset($paginator.pages) && $paginator.total_items > 0 && $paginator.total_items > $paginator.current_limit}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-3 mb-1"> {*justify-content-md-end *}
+    <!-- Блок страниц и ручного ввода рендерится, только если страниц больше 1 -->
+    {if $paginator.total_pages > 1}
+    <nav aria-label="Постраничная навигация">
+        <ul class="pagination pagination-sm mb-0">
+
+            <!-- На первую -->
+            <li class="page-item me-1">
+                <a class="page-link user-select-none" href="{$paginator.start_url}" title="В начало"><i class="bi bi-skip-start-fill "></i></a>
+            </li>
+            <!-- Назад -->
+            <li class="page-item{if !$paginator.has_prev} disabled{/if} me-2">
+                <a class="page-link user-select-none" href="{$paginator.prev_url}" title="Назад"><i class="bi bi-caret-left"></i></a>
+            </li>
+            <!-- Номера скользящего окна -->
+            {foreach $paginator.pages as $page}
+            <li class="page-item{if $page.active} active{/if}{if $page.disabled} disabled{/if}">
+                {if $page.disabled}
+                {* <a class="page-link disabled user-select-none">.&nbsp;.&nbsp;.</a> *}
+                <span class="page-link disabled user-select-none">.&nbsp;.&nbsp;.</span>
+                {else}
+                <a class="page-link user-select-none" href="{$page.href}">{$page.number|zeroPad:2}</a>
+                {/if}
+            </li>
+            {/foreach}
+            <!-- Вперед -->
+            <li class="page-item{if !$paginator.has_next} disabled{/if} ms-2">
+                <a class="page-link user-select-none" href="{$paginator.next_url}" title="Вперед"><i class="bi bi-caret-right"></i></a>
+            </li>
+                        <!-- На последнюю -->
+            <li class="page-item ms-1">
+                <a class="page-link user-select-none" href="{$paginator.end_url}" title="В конец"><i class="bi bi-skip-end-fill "></i></a>
+            </li>
+        </ul>
+    </nav>
+    <!-- Инпут ручного перехода со встроенным CSP-спиннером загрузки -->
+    <nav aria-label="Постраничная переход">
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item user-select-none border-top border-bottom d-flex align-items-end" title="Перейти на страницу">
+                <form class="csp-paginator-form d-flex align-items-center my-0 mx-1" data-base-url="{$paginator.sub_base_url}" data-limit="{$paginator.current_limit}" data-sort="{$paginator.current_sort}" data-dir="{$paginator.current_dir}" data-total-pages="{$paginator.total_pages}">
+                    <!-- Контейнер для динамического спиннера -->
+                    <span class="csp-paginator-spinner spinner-grow text-danger d-none" style="width: 1rem; height: 1rem; flex-shrink: 0;" role="status"></span>
+                    <!-- Разделитель с иконкой знака -->
+                    <span class="csp-paginator-divider text-secondary d-flex align-items-center justify-content-center" style="width: 1rem; height: 1rem; flex-shrink: 0;">
+                        <i class="bi bi-signpost" style="font-size: 1rem; line-height: 1;"></i>
+                    </span>
+                    <!-- Поле ввода номера страницы -->
+                    <input type="number" min="1" max="{$paginator.total_pages}" value="{$paginator.current}" class="csp-paginator-input form-control form-control-sm text-center border-0 fw-bold bg-transparent text-danger px-1" style="width: 45px; height: 24px; font-size: 0.85rem; letter-spacing: -0.5px; box-shadow: none; outline: none;" title="Введите номер страницы и нажмите Enter">
+                    <!-- Всего страниц -->
+                    <span class="small text-muted d-flex align-items-center gap-1 user-select-none pe-1" style="font-size: 0.85rem;">
+                        <i class="bi bi-slash-lg text-secondary" style="font-size: 0.75rem;"></i>
+                        <strong class="text-dark">{$paginator.total_pages|zeroPad:2}</strong>
+                    </span>
+                </form>
+            </li>
+        </ul>
+    </nav>
+    {/if}
+</div>
+{/if}

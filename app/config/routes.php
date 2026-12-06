@@ -16,6 +16,8 @@ use App\Controller\SchemaVisualizerController;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
 use App\Utils\Schema\RelationManager;
+use App\Utils\Schema\SchemaManager;
+use flight\net\Router;
 
 ##### // 1. Страница визуализации (можно ограничить только для dev-окружения)
 ##### Flight::route( 'GET /dev/schema-map', function () use ( $container ) {
@@ -37,9 +39,6 @@ use App\Utils\Schema\RelationManager;
 #####     // Отдаём автономную HTML-страницу (можно вынести в Latte / PHP-шаблон)
 #####     renderSchemaVisualizerView( $mermaidCode, $tablesData );
 ##### } );
-
-use App\Utils\Schema\SchemaManager;
-use flight\net\Router;
 
 Flight::route( 'GET /dev/schema-map', [SchemaVisualizerController::class, 'index'] );
 Flight::route( 'GET /dev/schema-diagram', [SchemaVisualizerController::class, 'diagram'] );
@@ -81,9 +80,14 @@ $router->group( '', function ( Router $router ) use ( $config ) {
     }
 }, [SecurityHeadersMiddleware::class] );
 
-Flight::route( 'GET /debug/relations', function () use ( $container ) {
-    $relManager    = $container->get( \App\Utils\Schema\RelationManager::class );
-    $schemaManager = $container->get( \App\Utils\Schema\SchemaManager::class );
+/*
+
+Flight::route( 'GET /debug/relations', function () {
+    // $relManager    = $container->get( \App\Utils\Schema\RelationManager::class );
+    // $schemaManager = $container->get( \App\Utils\Schema\SchemaManager::class );
+
+    $relManager    = Flight::make(RelationManager::class );
+    $schemaManager = Flight::make( SchemaManager::class );
 
     $report = [];
     foreach ( $schemaManager->all() as $table => $schema ) {
@@ -102,3 +106,5 @@ Flight::route( 'GET /debug/relations', function () use ( $container ) {
 
     Flight::json( $report );
 } );
+
+*/

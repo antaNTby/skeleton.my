@@ -1,0 +1,46 @@
+<!-- Панель навигации (Пагинатор ЧПУ) внутри футера карточки -->
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-center my-1 gap-3">
+    <div class="small user-select-none text-muted">
+        {if $paginator.is_all}
+        Показаны все записи: <strong class="text-dark">{$paginator.total_items}</strong> шт.
+        {else}
+        Показаны записи <strong class="text-dark">{$paginator.from_item}</strong> — <strong class="text-dark">{$paginator.to_item}</strong> из <strong class="text-dark">{$paginator.total_items}</strong>.
+        {/if}
+
+       <button class="btn btn-light btn-sm ms-5" type="button"  title="Show Filter" data-bs-toggle="offcanvas" data-bs-target="#offcanvasFilter" aria-controls="offcanvasFilter"><i class="bi bi-funnel"></i> Фильтровать</button>
+    </div>
+    <!-- Кнопка "Всё" в конце блока пагинации (использует чистый all_url) -->
+    {if $paginator.total_items < 2000} {* *} <a class="btn btn-outline-secondary btn-sm{if $paginator.total_items < $paginator.current_limit} disabled{/if}" href="{$paginator.all_url}" title="Показать все записи">Показать всё</a>      {* *}
+        {/if}
+        <!-- Выбор количества записей (Dropdown Bootstrap 5) - Доступен ВСЕГДА -->
+        <div class="dropdown" title="Количество записей на странице">
+            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                {if $paginator.is_all}
+                Разбить на страницы
+                {else}
+                Разбить по <strong>{$paginator.current_limit}</strong> зап.
+                {/if}
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow">
+                <li>
+                    <h6 class="dropdown-header">Записей на странице:</h6>
+                </li>
+                {foreach $paginator.limit_options as $option}
+                <li>
+                    <a class="dropdown-item{if $option.is_active} active{/if}" href="{$option.url}">
+                        {$option.value}
+                    </a>
+                </li>
+                {/foreach}
+                {if $paginator.total_items < 2000} <li>
+                    <hr class="dropdown-divider">
+                    </li>
+                    <li>
+                        <a class="dropdown-item{if $paginator.is_all} active{/if}" href="{$paginator.all_url}">
+                            Показать всё ({$paginator.total_items})
+                        </a>
+                    </li>
+                    {/if}
+            </ul>
+        </div>
+</div>

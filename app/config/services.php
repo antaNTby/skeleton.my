@@ -18,6 +18,7 @@ use App\Utils\Config;
 use App\Utils\DatabaseFactory;
 use App\Utils\Schema\RelationManager;
 use App\Utils\Schema\SchemaManager;
+use App\Utils\SmartyCustomExtension;
 use flight\Container;
 use flight\database\SimplePdo;
 use flight\debug\tracy\TracyExtensionLoader;
@@ -27,6 +28,8 @@ use flight\net\Route;
 use flight\Session;
 use Smarty\Smarty;
 use Tracy\Debugger;
+
+bdump( [isset( $app ), $app instanceof Engine, $config instanceof Config] );
 
 // Runway loads config.php then services.php for config:get/set. No Engine yet.
 if ( !isset( $app ) || !( $app instanceof Engine ) || !( $config instanceof Config ) ) {
@@ -128,6 +131,12 @@ $smarty->assign( 'app_env', $config->env() );
 // Always trailing slash so {{ base_url }}posts joins correctly under subpaths
 $smarty->assign( 'base_url', $config->baseUrl() );
 
+// Инициализируем объект расширения
+$ext = new SmartyCustomExtension();
+
+// ВРУЧНУЮ вызываем метод регистрации плагинов, передавая туда объект $smarty
+$ext->register( $smarty );
+
 // Map Flight render → Twig (single documented view path)
 $app->map( 'renderSmarty', function (
     string $template,
@@ -208,6 +217,8 @@ $app->registerContainerHandler( function (
     return $container->get( $class, $params );
 } );
 
+$app->set( 'container', $container );
+
 // Помощник для кода вне роутов: $app->make(SomeClass::class)
 $app->map( 'make', function (
     $class,
@@ -215,6 +226,8 @@ $app->map( 'make', function (
 ) use ( $container ) {
     return $container->get( $class, $params );
 } );
+
+// В services.php:
 
 $session->set( 'test_sess', $nonce );
 
