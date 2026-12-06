@@ -41,12 +41,43 @@ class MySubModel extends ActiveRecord
         return $this->tableSchema;
     }
 
-    /**
-     * Создать экземпляр модели для связанной таблицы
-     */
+/**
+ * Фабричный метод: возвращает экземпляр кастомной модели (например, CompaniesModel),
+ * если она существует, иначе — базовый MySubModel.
+ */
+    public static function forTable(
+                         $databaseConnection,
+        string           $tableName,
+        ?SchemaManager   $schemaManager = null,
+        ?RelationManager $relationManager = null,
+    ): self {
+        $cleanName  = ltrim( $tableName, '_' );
+        $studlyName = str_replace( ' ', '', ucwords( str_replace( '_', ' ', $cleanName ) ) );
+        $modelClass = 'App\\Model\\' . $studlyName . 'Model';
+
+        if ( class_exists( $modelClass ) && is_subclass_of( $modelClass, self::class ) ) {
+            return new $modelClass(
+                $databaseConnection,
+                $tableName,
+                $schemaManager,
+                $relationManager
+            );
+        }
+
+        return new self(
+            $databaseConnection,
+            $tableName,
+            $schemaManager,
+            $relationManager
+        );
+    }
+
+/**
+ * Создать экземпляр модели для связанной таблицы (используется внутри with() и getSelectOptions())
+ */
     public function createRelatedModel( string $targetTable ): self
     {
-        return new self(
+        return self::forTable(
             $this->databaseConnection,
             $targetTable,
             $this->schemaManager,

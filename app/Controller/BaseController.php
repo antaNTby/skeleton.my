@@ -61,11 +61,11 @@ abstract class BaseController
         $this->tableName = $table;
     }
 
-    protected function createModel(): MySubModel
+    protected function createModel( ?string $tableName = null ): MySubModel
     {
-        return new MySubModel(
+        return MySubModel::forTable(
             $this->db,
-            $this->tableName,
+            $tableName ?? $this->tableName,
             $this->schemaManager,
             $this->relationManager
         );
