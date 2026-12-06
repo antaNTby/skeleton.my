@@ -58,6 +58,17 @@ return array (
   'sort_fields' => 
   array (
     0 => 'id',
+    1 => 'company_id',
+    2 => 'unp',
+    3 => 'title_nom',
+    4 => 'title_gen',
+    5 => 'name_nom',
+    6 => 'name_gen',
+    7 => 'reason',
+    8 => 'gender',
+    9 => 'credits',
+    10 => 'is_active',
+    11 => 'note',
   ),
   'field_types' => 
   array (

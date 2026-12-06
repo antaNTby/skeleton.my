@@ -27,7 +27,98 @@ class MySubModelController
     /**
      * Список записей: GET /mysubs/@table
      */
+
     public function index( string $table ): void
+    {
+        $this->initTable( $table );
+
+        $queryParams = $this->app->request()->query->getData();
+        $page        = max( 1, (int) ( $queryParams['page'] ?? 1 ) );
+        $limit       = max( 1, min( 200, (int) ( $queryParams['limit'] ?? 20 ) ) );
+
+        // 1. Подсчёт общего количества записей с учётом фильтров и поиска
+        $countModel = $this->createModel();
+        $totalRows  = $countModel
+            ->applyQuery( $queryParams, onlyDisplayed: false, applyPagination: false )
+            ->count();
+
+        $totalPages = max( 1, (int) ceil( $totalRows / $limit ) );
+        if ( $page > $totalPages ) {
+            $page                = $totalPages;
+            $queryParams['page'] = $page;
+        }
+
+        // 2. Выборка текущей страницы с подгрузкой belongsTo связей
+        $belongsToNames = array_keys( array_filter(
+            $this->relationManager->forTable( $this->tableName ),
+            fn( array $rel ): bool => ( $rel['type'] ?? '' ) === 'belongsTo'
+        ) );
+
+        $subModel = $this->createModel();
+        $schema   = $subModel->schema();
+
+        $rows = $subModel
+            ->with( $belongsToNames )
+            ->applyQuery( $queryParams, onlyDisplayed: true, applyPagination: true )
+            ->findAll();
+
+        // 3. Готовим ссылки для сортировки (с сохранением filter, search, limit и сбросом page на 1)
+        $baseUrl     = "/mysubs/{$this->tableName}";
+        $currentSort = (string) ( $queryParams['sort'] ?? $schema->primaryKey );
+        $currentDir  = strtoupper( (string) ( $queryParams['dir'] ?? 'ASC' ) ) === 'DESC' ? 'DESC' : 'ASC';
+
+        $sortUrls = [];
+        foreach ( $schema->sortFields as $field ) {
+            $nextDir = ( $currentSort === $field && $currentDir === 'ASC' ) ? 'DESC' : 'ASC';
+            $params  = array_merge( $queryParams, [
+                'sort' => $field,
+                'dir'  => $nextDir,
+                'page' => 1,
+            ] );
+            $sortUrls[$field] = $baseUrl . '?' . http_build_query( $params );
+        }
+
+        // 4. Готовим ссылки для страниц пагинации (окно +-2 страницы вокруг текущей)
+        $pageUrls  = [];
+        $startPage = max( 1, $page - 2 );
+        $endPage   = min( $totalPages, $page + 2 );
+
+        for ( $p = $startPage; $p <= $endPage; $p++ ) {
+            $pageUrls[$p] = $baseUrl . '?' . http_build_query( array_merge( $queryParams, ['page' => $p] ) );
+        }
+
+        $pagination = [
+            'page'       => $page,
+            'limit'      => $limit,
+            'totalRows'  => $totalRows,
+            'totalPages' => $totalPages,
+            'prevUrl'    => $page > 1 ? $baseUrl . '?' . http_build_query( array_merge( $queryParams, ['page' => $page - 1] ) ) : null,
+            'nextUrl'    => $page < $totalPages ? $baseUrl . '?' . http_build_query( array_merge( $queryParams, ['page' => $page + 1] ) ) : null,
+            'firstUrl'   => $startPage > 1 ? $baseUrl . '?' . http_build_query( array_merge( $queryParams, ['page' => 1] ) ) : null,
+            'lastUrl'    => $endPage < $totalPages ? $baseUrl . '?' . http_build_query( array_merge( $queryParams, ['page' => $totalPages] ) ) : null,
+            'pages'      => $pageUrls,
+        ];
+
+        $activeFilters  = is_array( $queryParams['filter'] ?? null ) ? $queryParams['filter'] : [];
+        $relationLabels = $subModel->getSelectOptions();
+        $filterControls = SmartyControl::forFilters( $schema, $activeFilters, $relationLabels, $this->relationManager );
+
+        $this->_render( 'control_form', [
+            'pageTitle'      => ucfirst( $this->tableName ),
+            'tableName'      => $this->tableName,
+            'baseUrl'        => $baseUrl,
+            'schema'         => $schema,
+            'rows'           => $rows,
+            'totalRows'      => $totalRows,
+            'filterControls' => $filterControls,
+            'relationLabels' => $relationLabels,
+            'queryParams'    => $queryParams,
+            'sortUrls'       => $sortUrls,
+            'pagination'     => $pagination,
+        ] );
+    }
+
+    public function index_OLD( string $table ): void
     {
         $this->initTable( $table );
 

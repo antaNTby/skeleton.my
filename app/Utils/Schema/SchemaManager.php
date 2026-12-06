@@ -393,6 +393,10 @@ class SchemaManager
         }
     }
 
+    public function getType(): string
+    {
+        return $this->type;
+    }
 ##########RELATIONS
 
     /**

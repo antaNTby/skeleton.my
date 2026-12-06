@@ -41,6 +41,12 @@ return array (
   'sort_fields' => 
   array (
     0 => 'id',
+    1 => 'table_name',
+    2 => 'record_id',
+    3 => 'action',
+    4 => 'user_id',
+    5 => 'payload',
+    6 => 'created_at',
   ),
   'field_types' => 
   array (

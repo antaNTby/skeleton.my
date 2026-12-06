@@ -91,7 +91,82 @@ class MySubModel extends ActiveRecord
     /**
      * Применить выборку колонок, фильтрацию, поиск и сортировку из $_GET по настройкам схемы
      */
+
     public function applyQuery(
+        array $queryParams = [],
+        bool  $onlyDisplayed = true,
+        bool  $applyPagination = true
+    ): static {
+        $schema = $this->tableSchema;
+        $pk     = $schema->primaryKey;
+
+        // 1. Выбираем только разрешённые колонки (только если не делаем COUNT(*))
+        if ( $applyPagination && $onlyDisplayed && !empty( $schema->displayedFields ) ) {
+            $cols = $schema->displayedFields;
+            if ( !in_array( $pk, $cols, true ) ) {
+                array_unshift( $cols, $pk );
+            }
+
+            foreach ( $this->eagerRelations as $relName ) {
+                $rel = $this->relationManager->get( $this->table, $relName );
+                if ( ( $rel['type'] ?? '' ) === 'belongsTo' && !empty( $rel['foreign_key'] ) ) {
+                    $fk = $rel['foreign_key'];
+                    if ( !in_array( $fk, $cols, true ) ) {
+                        $cols[] = $fk;
+                    }
+                }
+            }
+
+            $this->select( ...$cols );
+        }
+
+        // 2. Точные фильтры (?filter[status]=active)
+        $filters = is_array( $queryParams['filter'] ?? null ) ? $queryParams['filter'] : [];
+        foreach ( $filters as $field => $value ) {
+            if ( $value === '' || $value === null ) {
+                continue;
+            }
+            if ( !in_array( $field, $schema->filterFields, true ) ) {
+                continue;
+            }
+            $this->eq( $field, $value );
+        }
+
+        // 3. Поиск (?search=...)
+        $search = trim( (string) ( $queryParams['search'] ?? '' ) );
+        if ( $search !== '' && !empty( $schema->searchFields ) ) {
+            $this->startWrap();
+            foreach ( $schema->searchFields as $index => $field ) {
+                if ( $index === 0 ) {
+                    $this->like( $field, "%{$search}%" );
+                } else {
+                    $this->orLike( $field, "%{$search}%" );
+                }
+            }
+            $this->endWrap( 'AND' );
+        }
+
+        // 4. Сортировка и LIMIT/OFFSET (только для основной выборки строк)
+        if ( $applyPagination ) {
+            $sortCol = (string) ( $queryParams['sort'] ?? $pk );
+            $dir     = strtoupper( (string) ( $queryParams['dir'] ?? 'ASC' ) ) === 'DESC' ? 'DESC' : 'ASC';
+
+            if ( !in_array( $sortCol, $schema->sortFields, true ) ) {
+                $sortCol = $pk;
+            }
+            $this->orderByColumn( $sortCol, $dir );
+
+            $page   = max( 1, (int) ( $queryParams['page'] ?? 1 ) );
+            $limit  = max( 1, min( 200, (int) ( $queryParams['limit'] ?? 20 ) ) );
+            $offset = ( $page - 1 ) * $limit;
+
+            $this->limit( $offset, $limit );
+        }
+
+        return $this;
+    }
+
+    public function applyQuery_OLDS(
         array $queryParams = [],
         bool  $onlyDisplayed = true
     ): static
