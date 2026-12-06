@@ -1,0 +1,169 @@
+{extends file='MySubs/default/form.tpl.html'}
+
+{block AFTER_FORM}
+    {assign var="record" value=$template_data.record|default:null}
+
+    {if $isEdit && $record}
+        {assign var="bankAccounts" value=$record->bank_accounts|default:[]}
+        {assign var="contacts" value=$record->contacts|default:[]}
+        {assign var="employees" value=$record->employees|default:[]}
+
+        <div class="card shadow-sm mt-4">
+            <div class="card-header bg-body-tertiary pb-0 border-bottom-0">
+                <ul class="nav nav-tabs card-header-tabs" id="companyRelationsTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active small fw-semibold"
+                                id="tab-accounts-btn"
+                                data-bs-toggle="tab"
+                                data-bs-target="#tab-accounts"
+                                type="button"
+                                role="tab">
+                            Банковские счета
+                            <span class="badge rounded-pill text-bg-secondary ms-1">{$bankAccounts|count}</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link small fw-semibold"
+                                id="tab-contacts-btn"
+                                data-bs-toggle="tab"
+                                data-bs-target="#tab-contacts"
+                                type="button"
+                                role="tab">
+                            Контакты
+                            <span class="badge rounded-pill text-bg-secondary ms-1">{$contacts|count}</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link small fw-semibold"
+                                id="tab-employees-btn"
+                                data-bs-toggle="tab"
+                                data-bs-target="#tab-employees"
+                                type="button"
+                                role="tab">
+                            Сотрудники
+                            <span class="badge rounded-pill text-bg-secondary ms-1">{$employees|count}</span>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="card-body p-0 tab-content">
+
+                {* Вкладка 1: Банковские счета *}
+                <div class="tab-pane fade show active" id="tab-accounts" role="tabpanel">
+                    <div class="p-2 bg-body-tertiary border-bottom d-flex justify-content-end">
+                        <a href="/mysubs/company_bank_accounts/create?company_id={$recordId|escape}" class="btn btn-primary btn-sm py-0 px-2">
+                            + Добавить счёт
+                        </a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0 small">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-3">IBAN / Расчётный счёт</th>
+                                    <th>Валюта</th>
+                                    <th>Основной</th>
+                                    <th class="pe-3 text-end" style="width: 80px;">Действия</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {if $bankAccounts && count($bankAccounts) > 0}
+                                    {foreach $bankAccounts as $acc}
+                                        <tr>
+                                            <td class="ps-3 font-monospace">{$acc->iban|default:$acc->account_number|default:'—'|escape}</td>
+                                            <td>{$acc->currency|default:'BYN'|escape}</td>
+                                            <td>
+                                                {if $acc->is_default|default:false}
+                                                    <span class="badge text-bg-success">Да</span>
+                                                {else}
+                                                    <span class="badge text-bg-secondary">Нет</span>
+                                                {/if}
+                                            </td>
+                                            <td class="pe-3 text-end">
+                                                <a href="/mysubs/company_bank_accounts/edit/{$acc->id|escape}" class="btn btn-outline-secondary btn-sm py-0 px-2" title="Редактировать">✎</a>
+                                            </td>
+                                        </tr>
+                                    {/foreach}
+                                {else}
+                                    <tr><td colspan="4" class="text-center py-3 text-body-secondary">Банковские счета не добавлены</td></tr>
+                                {/if}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                {* Вкладка 2: Контакты *}
+                <div class="tab-pane fade" id="tab-contacts" role="tabpanel">
+                    <div class="p-2 bg-body-tertiary border-bottom d-flex justify-content-end">
+                        <a href="/mysubs/company_contacts/create?company_id={$recordId|escape}" class="btn btn-primary btn-sm py-0 px-2">
+                            + Добавить контакт
+                        </a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0 small">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-3">Тип / Название</th>
+                                    <th>Значение</th>
+                                    <th>Примечание</th>
+                                    <th class="pe-3 text-end" style="width: 80px;">Действия</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {if $contacts && count($contacts) > 0}
+                                    {foreach $contacts as $cnt}
+                                        <tr>
+                                            <td class="ps-3">{$cnt->type|default:$cnt->name|default:'—'|escape}</td>
+                                            <td class="font-monospace">{$cnt->value|default:$cnt->phone|default:$cnt->email|default:'—'|escape}</td>
+                                            <td class="text-body-secondary">{$cnt->comment|default:'—'|escape}</td>
+                                            <td class="pe-3 text-end">
+                                                <a href="/mysubs/company_contacts/edit/{$cnt->id|escape}" class="btn btn-outline-secondary btn-sm py-0 px-2" title="Редактировать">✎</a>
+                                            </td>
+                                        </tr>
+                                    {/foreach}
+                                {else}
+                                    <tr><td colspan="4" class="text-center py-3 text-body-secondary">Контакты не добавлены</td></tr>
+                                {/if}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                {* Вкладка 3: Сотрудники *}
+                <div class="tab-pane fade" id="tab-employees" role="tabpanel">
+                    <div class="p-2 bg-body-tertiary border-bottom d-flex justify-content-end">
+                        <a href="/mysubs/company_employees/create?company_id={$recordId|escape}" class="btn btn-primary btn-sm py-0 px-2">
+                            + Добавить сотрудника
+                        </a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0 small">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-3">ФИО</th>
+                                    <th>Должность</th>
+                                    <th>Телефон / Email</th>
+                                    <th class="pe-3 text-end" style="width: 80px;">Действия</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {if $employees && count($employees) > 0}
+                                    {foreach $employees as $emp}
+                                        <tr>
+                                            <td class="ps-3 fw-semibold">{$emp->full_name|default:$emp->name|default:'—'|escape}</td>
+                                            <td>{$emp->position|default:'—'|escape}</td>
+                                            <td class="font-monospace">{$emp->phone|default:$emp->email|default:'—'|escape}</td>
+                                            <td class="pe-3 text-end">
+                                                <a href="/mysubs/company_employees/edit/{$emp->id|escape}" class="btn btn-outline-secondary btn-sm py-0 px-2" title="Редактировать">✎</a>
+                                            </td>
+                                        </tr>
+                                    {/foreach}
+                                {else}
+                                    <tr><td colspan="4" class="text-center py-3 text-body-secondary">Сотрудники не добавлены</td></tr>
+                                {/if}
+                            </tbody>
+                        </table>
+
+{/if}
+
+{/block}
