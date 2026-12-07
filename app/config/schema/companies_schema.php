@@ -5,7 +5,7 @@ return array (
   array (
     'name' => 'companies',
     'primaryKey' => 'id',
-    'fieldsList' => 'id,opf_id,name,full_name,unp,okpo,legal_address,status,dir_name_nom,dir_name_gen,bank_credits,contact_info,is_actual,note,admin_note,sort_order,created_at,updated_at',
+    'fieldsList' => 'id,opf_id,name,full_name,unp,okpo,legal_address,status,dir_name_nom,dir_name_gen,bank_credits,contact_info,is_actual,note,admin_note,sort_order,created_at,updated_at,deleted_at',
   ),
   'fields' => 
   array (
@@ -27,6 +27,7 @@ return array (
     15 => 'sort_order',
     16 => 'created_at',
     17 => 'updated_at',
+    18 => 'deleted_at',
   ),
   'displayed_fields' => 
   array (
@@ -132,6 +133,7 @@ return array (
     'sort_order' => 'int',
     'created_at' => 'string',
     'updated_at' => 'string',
+    'deleted_at' => 'string',
   ),
   'sql_types' => 
   array (
@@ -153,6 +155,7 @@ return array (
     'sort_order' => 'int unsigned',
     'created_at' => 'timestamp',
     'updated_at' => 'timestamp',
+    'deleted_at' => 'datetime',
   ),
   'comments' => 
   array (
@@ -192,6 +195,7 @@ return array (
     'sort_order' => '0',
     'created_at' => 'CURRENT_TIMESTAMP',
     'updated_at' => 'CURRENT_TIMESTAMP',
+    'deleted_at' => NULL,
   ),
   'relations' => true,
 );
