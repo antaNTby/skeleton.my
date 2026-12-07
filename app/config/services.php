@@ -179,7 +179,6 @@ $allowedTables = [
     'invoices',
     'users',
     'user_tokens',
-    'posts',
     'audit_logs',
 ];
 $smarty->assign( 'allowedTables', $allowedTables );

@@ -5,7 +5,7 @@ return array (
   array (
     'name' => 'companies',
     'primaryKey' => 'id',
-    'fieldsList' => 'id,opf_id,name,full_name,unp,okpo,legal_address,status,dir_name_nom,dir_name_gen,bank_credits,contact_info,is_actual,note,admin_note,sort_order,created_at,updated_at,deleted_at',
+    'fieldsList' => 'id,opf_id,name,full_name,unp,okpo,legal_address,status,dir_name_nom,dir_name_gen,bank_credits,contact_info,is_actual,note,admin_note,sort_order,created_at,updated_at',
   ),
   'fields' => 
   array (
@@ -27,7 +27,6 @@ return array (
     15 => 'sort_order',
     16 => 'created_at',
     17 => 'updated_at',
-    18 => 'deleted_at',
   ),
   'displayed_fields' => 
   array (
@@ -36,30 +35,61 @@ return array (
     2 => 'name',
     3 => 'full_name',
     4 => 'unp',
-    5 => 'legal_address',
-    6 => 'dir_name_nom',
+    5 => 'okpo',
+    6 => 'legal_address',
+    7 => 'status',
+    8 => 'dir_name_nom',
+    9 => 'dir_name_gen',
+    10 => 'bank_credits',
+    11 => 'contact_info',
+    12 => 'is_actual',
+    13 => 'note',
+    14 => 'admin_note',
+    15 => 'sort_order',
+    16 => 'created_at',
+    17 => 'updated_at',
   ),
   'filter_fields' => 
   array (
     0 => 'id',
     1 => 'opf_id',
-    2 => 'status',
-    3 => 'is_actual',
-    4 => 'sort_order',
+    2 => 'name',
+    3 => 'full_name',
+    4 => 'unp',
+    5 => 'okpo',
+    6 => 'legal_address',
+    7 => 'status',
+    8 => 'dir_name_nom',
+    9 => 'dir_name_gen',
+    10 => 'bank_credits',
+    11 => 'contact_info',
+    12 => 'is_actual',
+    13 => 'note',
+    14 => 'admin_note',
+    15 => 'sort_order',
+    16 => 'created_at',
+    17 => 'updated_at',
   ),
   'search_fields' => 
   array (
-    0 => 'name',
-    1 => 'full_name',
-    2 => 'unp',
-    3 => 'okpo',
-    4 => 'legal_address',
-    5 => 'dir_name_nom',
-    6 => 'dir_name_gen',
-    7 => 'bank_credits',
-    8 => 'contact_info',
-    9 => 'note',
-    10 => 'admin_note',
+    0 => 'id',
+    1 => 'opf_id',
+    2 => 'name',
+    3 => 'full_name',
+    4 => 'unp',
+    5 => 'okpo',
+    6 => 'legal_address',
+    7 => 'status',
+    8 => 'dir_name_nom',
+    9 => 'dir_name_gen',
+    10 => 'bank_credits',
+    11 => 'contact_info',
+    12 => 'is_actual',
+    13 => 'note',
+    14 => 'admin_note',
+    15 => 'sort_order',
+    16 => 'created_at',
+    17 => 'updated_at',
   ),
   'sort_fields' => 
   array (
@@ -81,7 +111,6 @@ return array (
     15 => 'sort_order',
     16 => 'created_at',
     17 => 'updated_at',
-    18 => 'deleted_at',
   ),
   'field_types' => 
   array (
@@ -103,7 +132,6 @@ return array (
     'sort_order' => 'int',
     'created_at' => 'string',
     'updated_at' => 'string',
-    'deleted_at' => 'string',
   ),
   'sql_types' => 
   array (
@@ -125,7 +153,6 @@ return array (
     'sort_order' => 'int unsigned',
     'created_at' => 'timestamp',
     'updated_at' => 'timestamp',
-    'deleted_at' => 'datetime',
   ),
   'comments' => 
   array (
@@ -165,7 +192,6 @@ return array (
     'sort_order' => '0',
     'created_at' => 'CURRENT_TIMESTAMP',
     'updated_at' => 'CURRENT_TIMESTAMP',
-    'deleted_at' => NULL,
   ),
   'relations' => true,
 );

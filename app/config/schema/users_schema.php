@@ -36,8 +36,8 @@ return array (
   'filter_fields' => 
   array (
     0 => 'id',
-    1 => 'username',
-    2 => 'is_active',
+    1 => 'is_active',
+    2 => 'login_count',
     3 => 'role',
   ),
   'search_fields' => 
@@ -50,9 +50,6 @@ return array (
   'sort_fields' => 
   array (
     0 => 'id',
-    1 => 'username',
-    2 => 'role',
-    3 => 'created_at',
   ),
   'field_types' => 
   array (

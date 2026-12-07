@@ -68,7 +68,7 @@ return array (
     'expires_at' => 'datetime',
     'created_at' => 'timestamp',
     'last_used_at' => 'timestamp',
-    'rotated_at' => 'datetime',
+    'rotated_at' => 'timestamp',
   ),
   'comments' => 
   array (

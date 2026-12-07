@@ -30,32 +30,17 @@ return array (
   'filter_fields' => 
   array (
     0 => 'id',
-    1 => 'table_name',
-    2 => 'record_id',
-    3 => 'action',
-    4 => 'user_id',
-    5 => 'payload',
-    6 => 'created_at',
+    1 => 'user_id',
   ),
   'search_fields' => 
   array (
-    0 => 'id',
-    1 => 'table_name',
-    2 => 'record_id',
-    3 => 'action',
-    4 => 'user_id',
-    5 => 'payload',
-    6 => 'created_at',
+    0 => 'table_name',
+    1 => 'record_id',
+    2 => 'action',
   ),
   'sort_fields' => 
   array (
     0 => 'id',
-    1 => 'table_name',
-    2 => 'record_id',
-    3 => 'action',
-    4 => 'user_id',
-    5 => 'payload',
-    6 => 'created_at',
   ),
   'field_types' => 
   array (

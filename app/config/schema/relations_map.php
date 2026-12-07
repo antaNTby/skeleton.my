@@ -3,57 +3,71 @@
 
 return [
     'companies'             => [
-        'opf'              => [
+        'opf'               => [
             'type'          => 'belongsTo',
             'source'        => 'foreign_key',
             'table'         => '__dict_opf',
             'foreign_key'   => 'opf_id',
             'owner_key'     => 'id',
-            'display_field' => 'short_name',
+            'display_field' => 'full_name',
         ],
-        'bank_accounts'    => [
+        'bank_accounts'     => [
             'type'        => 'hasMany',
             'source'      => 'foreign_key',
             'table'       => 'company_bank_accounts',
             'foreign_key' => 'company_id',
             'owner_key'   => 'id',
         ],
-        'contacts'         => [
+        'contacts'          => [
             'type'        => 'hasMany',
             'source'      => 'foreign_key',
             'table'       => 'company_contacts',
             'foreign_key' => 'company_id',
             'owner_key'   => 'id',
         ],
-        'employees'        => [
+        'employees'         => [
             'type'        => 'hasMany',
             'source'      => 'foreign_key',
             'table'       => 'company_employees',
             'foreign_key' => 'company_id',
             'owner_key'   => 'id',
         ],
-        'invoices'         => [
+        'contracts'         => [
+            'type'        => 'hasMany',
+            'source'      => 'foreign_key',
+            'table'       => 'contracts',
+            'foreign_key' => 'buyer_id',
+            'owner_key'   => 'id',
+        ],
+        'contractsasseller' => [
+            'type'        => 'hasMany',
+            'source'      => 'foreign_key',
+            'table'       => 'contracts',
+            'foreign_key' => 'seller_id',
+            'owner_key'   => 'id',
+        ],
+        'invoices'          => [
             'type'        => 'hasMany',
             'source'      => 'foreign_key',
             'table'       => 'invoices',
             'foreign_key' => 'buyer_id',
             'owner_key'   => 'id',
         ],
-        'invoicesasseller' => [
+        'invoicesasseller'  => [
             'type'        => 'hasMany',
             'source'      => 'foreign_key',
             'table'       => 'invoices',
             'foreign_key' => 'seller_id',
             'owner_key'   => 'id',
         ],
-        'orders'           => [
+        'orders'            => [
             'type'        => 'hasMany',
             'source'      => 'foreign_key',
             'table'       => 'orders',
             'foreign_key' => 'buyer_id',
             'owner_key'   => 'id',
         ],
-        'ordersasseller'   => [
+        'ordersasseller'    => [
             'type'        => 'hasMany',
             'source'      => 'foreign_key',
             'table'       => 'orders',
@@ -92,7 +106,7 @@ return [
         ],
     ],
     'invoices'              => [
-        'buyer'  => [
+        'buyer'     => [
             'type'          => 'belongsTo',
             'source'        => 'foreign_key',
             'table'         => 'companies',
@@ -100,7 +114,7 @@ return [
             'owner_key'     => 'id',
             'display_field' => 'name',
         ],
-        'order'  => [
+        'order'     => [
             'type'          => 'belongsTo',
             'source'        => 'foreign_key',
             'table'         => 'orders',
@@ -108,13 +122,20 @@ return [
             'owner_key'     => 'id',
             'display_field' => 'id',
         ],
-        'seller' => [
+        'seller'    => [
             'type'          => 'belongsTo',
             'source'        => 'foreign_key',
             'table'         => 'companies',
             'foreign_key'   => 'seller_id',
             'owner_key'     => 'id',
             'display_field' => 'name',
+        ],
+        'contracts' => [
+            'type'        => 'hasMany',
+            'source'      => 'foreign_key',
+            'table'       => 'contracts',
+            'foreign_key' => 'invoice_id',
+            'owner_key'   => 'id',
         ],
     ],
     'orders'                => [
