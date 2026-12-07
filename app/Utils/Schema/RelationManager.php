@@ -58,6 +58,84 @@ class RelationManager
         }
     }
 
+/**
+ * Сохранить или обновить связь (поддерживает переименование ключа и смену display_field)
+ */
+    public function saveRelation(
+        string  $sourceTable,
+        string  $relationName,
+        array   $config,
+        ?string $oldRelationName = null
+    ): void {
+        $mapRelations = is_file( $this->mapFile ) ? ( require $this->mapFile ) : [];
+        $idRelations  = is_file( $this->idFile ) ? ( require $this->idFile ) : [];
+
+        $source = $config['source'] ?? 'manual';
+
+        // Определяем, в каком файле хранится связь: жёсткие FK — в relations_map.php, остальные — в relations_id.php
+        $isStrictFk = ( $source === 'foreign_key' )
+            || ( $oldRelationName !== null && isset( $mapRelations[$sourceTable][$oldRelationName] ) );
+
+        if ( $isStrictFk ) {
+            if ( $oldRelationName !== null && $oldRelationName !== $relationName ) {
+                unset( $mapRelations[$sourceTable][$oldRelationName] );
+            }
+            $config['source']                          = 'foreign_key';
+            $mapRelations[$sourceTable][$relationName] = $config;
+            $this->writePhpArrayFile( $this->mapFile, 'Strict database relations (FOREIGN KEY)', $mapRelations );
+        } else {
+            if ( $oldRelationName !== null && $oldRelationName !== $relationName ) {
+                unset( $idRelations[$sourceTable][$oldRelationName] );
+            }
+            $config['source']                         = in_array( $source, ['implicit_id', 'manual'], true ) ? $source : 'manual';
+            $idRelations[$sourceTable][$relationName] = $config;
+            $this->writePhpArrayFile( $this->idFile, 'Implicit & manual database relations', $idRelations );
+        }
+
+        // Сбрасываем кэш в памяти
+        $this->mergedRelations = null;
+    }
+
+/**
+ * Удалить связь из карты
+ */
+    public function deleteRelation(
+        string $sourceTable,
+        string $relationName
+    ): void {
+        $mapRelations = is_file( $this->mapFile ) ? ( require $this->mapFile ) : [];
+        $idRelations  = is_file( $this->idFile ) ? ( require $this->idFile ) : [];
+
+        if ( isset( $mapRelations[$sourceTable][$relationName] ) ) {
+            unset( $mapRelations[$sourceTable][$relationName] );
+            if ( empty( $mapRelations[$sourceTable] ) ) {
+                unset( $mapRelations[$sourceTable] );
+            }
+            $this->writePhpArrayFile( $this->mapFile, 'Strict database relations (FOREIGN KEY)', $mapRelations );
+        }
+
+        if ( isset( $idRelations[$sourceTable][$relationName] ) ) {
+            unset( $idRelations[$sourceTable][$relationName] );
+            if ( empty( $idRelations[$sourceTable] ) ) {
+                unset( $idRelations[$sourceTable] );
+            }
+            $this->writePhpArrayFile( $this->idFile, 'Implicit & manual database relations', $idRelations );
+        }
+
+        $this->mergedRelations = null;
+    }
+
+    private function writePhpArrayFile(
+        string $filePath,
+        string $headerComment,
+        array  $data
+    ): void {
+        ksort( $data );
+        $export  = var_export( $data, true );
+        $content = "<?php\n// {$headerComment}\nreturn {$export};\n";
+        file_put_contents( $filePath, $content, LOCK_EX );
+    }
+
     /**
      * Загрузить оба файла из кэша, а если хотя бы одного нет — собрать из БД
      */

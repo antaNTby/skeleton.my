@@ -1,0 +1,118 @@
+{* table_cards.tpl.html *}
+<div class="d-flex flex-column gap-3" id="relationsList">
+    {foreach $allRelations as $srcTable => $relations}
+        <div class="card shadow-sm js-rel-table-card" data-table="{$srcTable|escape}">
+            <div class="card-header bg-body-tertiary py-2 d-flex justify-content-between align-items-center">
+                <span class="font-monospace fw-bold">{$srcTable|escape}</span>
+                <span class="badge rounded-pill text-bg-light border text-body-secondary">
+                    связей: {$relations|count}
+                </span>
+            </div>
+            <div class="card-body p-0 table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-3" style="width: 90px;">Источник</th>
+                            <th style="width: 220px;">Имя связи (свойство)</th>
+                            <th style="width: 110px;">Тип</th>
+                            <th>Целевая таблица</th>
+                            <th>Ключи (FK → Owner)</th>
+                            <th style="width: 210px;">Display Field (для belongsTo)</th>
+                            <th class="pe-3 text-end" style="width: 130px;">Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {foreach $relations as $relName => $rel}
+                            {assign var="targetTbl" value=$rel.table}
+                            {assign var="targetFields" value=$tablesMeta[$targetTbl].fields|default:[]}
+                            {assign var="formId" value="form_`$srcTable`_`$relName`"}
+                            <tr>
+                                <td class="ps-3">
+                                    {if ($rel.source|default:'') === 'foreign_key'}
+                                        <span class="badge text-bg-primary" title="Жёсткий FOREIGN KEY в MySQL">FK</span>
+                                    {elseif ($rel.source|default:'') === 'implicit_id'}
+                                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle" title="Автосвязь по *_id">ID</span>
+                                    {else}
+                                        <span class="badge text-bg-info" title="Добавлена вручную">MANUAL</span>
+                                    {/if}
+                                </td>
+
+                                <td>
+                                    <form method="post" action="/dev/relations/save" class="d-flex align-items-center gap-1 js-relation-form" id="{$formId}">
+                                        <input type="hidden" name="source_table" value="{$srcTable|escape}">
+                                        <input type="hidden" name="old_name" value="{$relName|escape}">
+                                        <input type="hidden" name="type" value="{$rel.type|escape}">
+                                        <input type="hidden" name="source" value="{$rel.source|default:'manual'|escape}">
+                                        <input type="hidden" name="table" value="{$targetTbl|escape}">
+                                        <input type="hidden" name="foreign_key" value="{$rel.foreign_key|escape}">
+                                        <input type="hidden" name="owner_key" value="{$rel.owner_key|default:'id'|escape}">
+
+                                        <input type="text"
+                                               name="relation_name"
+                                               value="{$relName|escape}"
+                                               class="form-control form-control-sm font-monospace py-0 px-2"
+                                               required>
+                                    </form>
+                                </td>
+
+                                <td>
+                                    <span class="badge text-bg-light border text-body font-monospace">
+                                        {$rel.type|escape}
+                                    </span>
+                                </td>
+
+                                <td class="font-monospace fw-semibold">
+                                    {$targetTbl|escape}
+                                </td>
+
+                                <td class="font-monospace text-body-secondary">
+                                    {$rel.foreign_key|escape} → {$rel.owner_key|default:'id'|escape}
+                                </td>
+
+                                <td>
+                                    {if $rel.type === 'belongsTo'}
+                                        <select name="display_field"
+                                                form="{$formId}"
+                                                class="form-select form-select-sm font-monospace py-0">
+                                            {foreach $targetFields as $tf}
+                                                <option value="{$tf|escape}" {if ($rel.display_field|default:'') === $tf}selected{/if}>
+                                                    {$tf|escape}
+                                                </option>
+                                            {/foreach}
+                                        </select>
+                                    {else}
+                                        <span class="text-body-tertiary">—</span>
+                                    {/if}
+                                </td>
+
+                                <td class="pe-3 text-end text-nowrap">
+                                    <button type="submit"
+                                            form="{$formId}"
+                                            class="btn btn-outline-secondary btn-sm py-0 px-2"
+                                            title="Сохранить изменения">
+                                        ✓
+                                    </button>
+
+                                    <form method="post" action="/dev/relations/delete" class="d-inline js-delete-rel-form">
+                                        <input type="hidden" name="source_table" value="{$srcTable|escape}">
+                                        <input type="hidden" name="relation_name" value="{$relName|escape}">
+                                        <button type="submit"
+                                                class="btn btn-outline-danger btn-sm py-0 px-2"
+                                                title="Удалить связь">
+                                            ✕
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {/foreach}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {foreachelse}
+        <div class="alert alert-light border text-center text-body-secondary small">
+            Связи ещё не настроены. Добавьте первую связь с помощью формы выше или нажмите «Пересканировать БД».
+        </div>
+    {/foreach}
+</div>
+

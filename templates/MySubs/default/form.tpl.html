@@ -56,7 +56,7 @@
 
             {* 2. Основные видимые поля формы в двухколоночной сетке Bootstrap 5.3 *}
             {block FORM_FIELDS}
-            <div class="row g-3">
+            <div class="row g-3">FORM_FIELDS
                 {foreach $controls as $fieldName => $control}
                     {if $control->getType() === 'hidden'}
                         {continue}

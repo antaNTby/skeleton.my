@@ -1,0 +1,74 @@
+{* create_form.tpl.html *}
+<div class="card shadow-sm mb-4 border-primary-subtle">
+    <div class="card-header bg-primary-subtle text-primary-emphasis py-2 fw-semibold small">
+        + Добавить новую связь
+    </div>
+    <div class="card-body py-3">
+        <form method="post" action="/dev/relations/save" class="row g-2 align-items-end js-relation-form" data-reload="1">
+            <input type="hidden" name="source" value="manual">
+
+            <div class="col-12 col-md-2">
+                <label class="form-label small fw-semibold mb-1" for="relSrcTable">Исходная таблица</label>
+                <select id="relSrcTable" name="source_table" class="form-select form-select-sm js-src-table" required>
+                    <option value="">-- Выберите --</option>
+                    {foreach $tablesMeta as $tName => $tInfo}
+                        <option value="{$tName|escape}">{$tName|escape}</option>
+                    {/foreach}
+                </select>
+            </div>
+
+            <div class="col-12 col-md-2">
+                <label class="form-label small fw-semibold mb-1" for="relType">Тип связи</label>
+                <select id="relType" name="type" class="form-select form-select-sm js-rel-type">
+                    <option value="belongsTo">belongsTo (N → 1)</option>
+                    <option value="hasMany">hasMany (1 → N)</option>
+                    <option value="hasOne">hasOne (1 → 1)</option>
+                </select>
+            </div>
+
+            <div class="col-12 col-md-2">
+                <label class="form-label small fw-semibold mb-1" for="relDstTable">Целевая таблица</label>
+                <select id="relDstTable" name="table" class="form-select form-select-sm js-dst-table" required>
+                    <option value="">-- Выберите --</option>
+                    {foreach $tablesMeta as $tName => $tInfo}
+                        <option value="{$tName|escape}">{$tName|escape}</option>
+                    {/foreach}
+                </select>
+            </div>
+
+            <div class="col-12 col-md-2">
+                <label class="form-label small fw-semibold mb-1" for="relAliasName">Имя связи (алиас)</label>
+                <input type="text"
+                       id="relAliasName"
+                       name="relation_name"
+                       class="form-control form-control-sm font-monospace js-rel-name"
+                       placeholder="например: seller"
+                       required>
+            </div>
+
+            <div class="col-6 col-md-1">
+                <label class="form-label small fw-semibold mb-1" for="relFkCol">Foreign Key</label>
+                <select id="relFkCol" name="foreign_key" class="form-select form-select-sm font-monospace js-fk-select" required>
+                    <option value="">—</option>
+                </select>
+            </div>
+
+            <div class="col-6 col-md-1">
+                <label class="form-label small fw-semibold mb-1" for="relOkCol">Owner Key</label>
+                <select id="relOkCol" name="owner_key" class="form-select form-select-sm font-monospace js-ok-select" required>
+                    <option value="id">id</option>
+                </select>
+            </div>
+
+            <div class="col-12 col-md-2">
+                <label class="form-label small fw-semibold mb-1" for="relDfCol">Display Field</label>
+                <div class="input-group input-group-sm">
+                    <select id="relDfCol" name="display_field" class="form-select form-select-sm font-monospace js-df-select">
+                        <option value="">—</option>
+                    </select>
+                    <button type="submit" class="btn btn-primary">Добавить</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>

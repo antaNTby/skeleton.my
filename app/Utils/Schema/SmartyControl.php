@@ -166,8 +166,12 @@ class SmartyControl
         // 3. Проверяем тип ENUM('val1','val2',...)
         elseif ( str_starts_with( $sqlType, 'enum(' ) ) {
             $detectedType = 'select';
-            $options      = self::parseEnumOptions( $schema->sqlTypes[$fieldName] ?? '' );
+            $options      = !empty( $overrides['options'] )
+            ? (array) $overrides['options']
+            : self::parseEnumOptions( $schema->sqlTypes[$fieldName] ?? '' );
+            unset( $overrides['options'] );
         }
+
         // 4. Спец-правило по имени поля (например, УНП)
         elseif ( $fieldName === 'unp' || str_ends_with( $fieldName, '_unp' ) ) {
             $detectedType = 'input_unp';
@@ -282,7 +286,13 @@ class SmartyControl
             $overrides = $fieldOverrides[$field] ?? [];
 
             // Если для этого поля не передали options вручную — берём их из $selectOptions (если есть)
-            $overrides['options'] ??= $selectOptions[$field] ?? [];
+// Было:
+//$overrides['options'] ??= $selectOptions[$field] ?? [];
+
+// Стало (добавляем ключ только если для этого поля реально есть справочник из БД):
+            if ( !isset( $overrides['options'] ) && isset( $selectOptions[$field] ) ) {
+                $overrides['options'] = $selectOptions[$field];
+            }
 
             $controls[$field] = self::fromSchemaField(
                 schema: $schema,

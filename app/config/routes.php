@@ -12,12 +12,18 @@ use App\Controller\CompanyController;
 use App\Controller\HomeController;
 use App\Controller\MySubModelController;
 use App\Controller\PostController;
+use App\Controller\RelationVisualizerController;
 use App\Controller\SchemaVisualizerController;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
 use App\Utils\Schema\RelationManager;
 use App\Utils\Schema\SchemaManager;
 use flight\net\Router;
+
+$router->get( '/dev/relations', [RelationVisualizerController::class, 'index'] );
+$router->post( '/dev/relations/save', [RelationVisualizerController::class, 'save'] );
+$router->post( '/dev/relations/delete', [RelationVisualizerController::class, 'delete'] );
+$router->post( '/dev/relations/sync', [RelationVisualizerController::class, 'sync'] );
 
 ##### // 1. Страница визуализации (можно ограничить только для dev-окружения)
 ##### Flight::route( 'GET /dev/schema-map', function () use ( $container ) {
