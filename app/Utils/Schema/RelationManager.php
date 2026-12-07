@@ -155,9 +155,119 @@ class RelationManager
     }
 
     /**
+     * Уникальная сигнатура связи для сопоставления при пересканировании БД
+     */
+    private function buildSignature( array $rel ): string
+    {
+        return implode( '|', [
+            (string) ( $rel['type'] ?? '' ),
+            (string) ( $rel['table'] ?? '' ),
+            (string) ( $rel['foreign_key'] ?? '' ),
+            (string) ( $rel['owner_key'] ?? 'id' ),
+        ] );
+    }
+
+    /**
      * Собрать жёсткие FK (relations_map.php) и неявные *_id (relations_id.php)
      */
-    public function syncAll( bool $preserveCustom = true ): array
+
+    public function syncAll( bool $preserveCustom = true ): void
+    {
+        $oldMap = ( $preserveCustom && is_file( $this->mapFile ) ) ? ( require $this->mapFile ) : [];
+        $oldId  = ( $preserveCustom && is_file( $this->idFile ) ) ? ( require $this->idFile ) : [];
+
+        // 1. Индексируем старые настройки по сигнатуре: [sourceTable][signature] => ['name' => ..., 'config' => ...]
+        $indexedMap = [];
+        foreach ( $oldMap as $tbl => $rels ) {
+            foreach ( $rels as $rName => $rCfg ) {
+                $indexedMap[$tbl][$this->buildSignature( $rCfg )] = [
+                    'name'   => $rName,
+                    'config' => $rCfg,
+                ];
+            }
+        }
+
+        $indexedId = [];
+        foreach ( $oldId as $tbl => $rels ) {
+            foreach ( $rels as $rName => $rCfg ) {
+                $indexedId[$tbl][$this->buildSignature( $rCfg )] = [
+                    'name'   => $rName,
+                    'config' => $rCfg,
+                ];
+            }
+        }
+
+                                                            // 2. Сканируем БД (ваша существующая логика получения $detectedFk и $detectedImplicit)
+        $detectedFk       = $this->scanForeignKeys();       // массив жёстких FK из INFORMATION_SCHEMA
+        $detectedImplicit = $this->scanImplicitIdColumns(); // массив неявных связей *_id
+
+        // 3. Собираем финальный relations_map.php с сохранением переименованных ключей и display_field
+        $finalMap = [];
+        foreach ( $detectedFk as $tbl => $rels ) {
+            foreach ( $rels as $autoName => $autoCfg ) {
+                $sig = $this->buildSignature( $autoCfg );
+
+                if ( $preserveCustom && isset( $indexedMap[$tbl][$sig] ) ) {
+                    $savedName = $indexedMap[$tbl][$sig]['name'];
+                    $savedCfg  = $indexedMap[$tbl][$sig]['config'];
+
+                    // Сохраняем кастомный display_field, если он был выбран вручную
+                    if ( !empty( $savedCfg['display_field'] ) ) {
+                        $autoCfg['display_field'] = $savedCfg['display_field'];
+                    }
+                    $finalMap[$tbl][$savedName] = $autoCfg;
+                } else {
+                    $finalMap[$tbl][$autoName] = $autoCfg;
+                }
+            }
+        }
+
+        // 4. Собираем финальный relations_id.php (неявные + все ручные 'source' => 'manual')
+        $finalId = [];
+        foreach ( $detectedImplicit as $tbl => $rels ) {
+            foreach ( $rels as $autoName => $autoCfg ) {
+                $sig = $this->buildSignature( $autoCfg );
+
+                // Если эта связь уже есть как жёсткий FK в $finalMap — не дублируем её в relations_id.php
+                if ( isset( $indexedMap[$tbl][$sig] ) ) {
+                    continue;
+                }
+
+                if ( $preserveCustom && isset( $indexedId[$tbl][$sig] ) ) {
+                    $savedName = $indexedId[$tbl][$sig]['name'];
+                    $savedCfg  = $indexedId[$tbl][$sig]['config'];
+
+                    if ( !empty( $savedCfg['display_field'] ) ) {
+                        $autoCfg['display_field'] = $savedCfg['display_field'];
+                    }
+                    $finalId[$tbl][$savedName] = $autoCfg;
+                } else {
+                    $finalId[$tbl][$autoName] = $autoCfg;
+                }
+            }
+        }
+
+        // Переносим все ручные связи ('source' => 'manual'), которых нет в автоскане БД
+        if ( $preserveCustom ) {
+            foreach ( $oldId as $tbl => $rels ) {
+                foreach ( $rels as $rName => $rCfg ) {
+                    if ( ( $rCfg['source'] ?? '' ) === 'manual' && !isset( $finalId[$tbl][$rName] ) ) {
+                        $finalId[$tbl][$rName] = $rCfg;
+                    }
+                }
+            }
+        }
+
+        $this->writePhpArrayFile( $this->mapFile, 'Strict database relations (FOREIGN KEY)', $finalMap );
+        $this->writePhpArrayFile( $this->idFile, 'Implicit & manual database relations', $finalId );
+        $this->mergedRelations = null;
+    }
+
+/**
+ * Собрать жёсткие FK (relations_map.php) и неявные *_id (relations_id.php)
+ * с защитой переименованных ключей, display_field и ручных связей
+ */
+    public function syncAll_OLD( bool $preserveCustom = true ): array
     {
         $this->ensureCacheDir();
 
@@ -167,7 +277,7 @@ class RelationManager
         // 1. Жёсткие связи (FOREIGN KEY -> relations_map.php)
         $existingStrict = $preserveCustom ? ( $this->loadFromCache( $this->getStrictPhpPath() ) ?? [] ) : [];
         $autoStrict     = $this->detectStrictDbRelations( $dbColumnsMap );
-        $mergedStrict   = array_replace_recursive( $autoStrict, $existingStrict );
+        $mergedStrict   = $this->mergeRelationsBySignature( $autoStrict, $existingStrict, $preserveCustom, keepManual: false );
 
         if ( !empty( $this->allowedTables ) ) {
             $mergedStrict = array_intersect_key( $mergedStrict, array_flip( $this->allowedTables ) );
@@ -176,10 +286,10 @@ class RelationManager
         $this->relationsMap = $mergedStrict;
         $this->saveToCache( $this->relationsMap, 'relations_map', 'Strict database relations (FOREIGN KEY)' );
 
-        // 2. Неявные связи (*_id без FK -> relations_id.php)
+        // 2. Неявные связи (*_id без FK + ручные -> relations_id.php)
         $existingImplicit = $preserveCustom ? ( $this->loadFromCache( $this->getImplicitPhpPath() ) ?? [] ) : [];
         $autoImplicit     = $this->detectImplicitIdRelations( $dbColumnsMap, $this->relationsMap );
-        $mergedImplicit   = array_replace_recursive( $autoImplicit, $existingImplicit );
+        $mergedImplicit   = $this->mergeRelationsBySignature( $autoImplicit, $existingImplicit, $preserveCustom, keepManual: true );
 
         if ( !empty( $this->allowedTables ) ) {
             $mergedImplicit = array_intersect_key( $mergedImplicit, array_flip( $this->allowedTables ) );
@@ -189,6 +299,147 @@ class RelationManager
         $this->saveToCache( $this->implicitRelationsMap, 'relations_id', 'Implicit database relations (*_id convention)' );
 
         return $this->all();
+    }
+
+/**
+ * Сохранить или обновить связь из RelationVisualizerController
+ */
+    public function saveRelation_OLD(
+        string  $sourceTable,
+        string  $relationName,
+        array   $config,
+        ?string $oldRelationName = null
+    ): void {
+        $this->ensureCacheDir();
+
+        $strictMap   = $this->loadFromCache( $this->getStrictPhpPath() ) ?? [];
+        $implicitMap = $this->loadFromCache( $this->getImplicitPhpPath() ) ?? [];
+
+        $source     = $config['source'] ?? 'manual';
+        $isStrictFk = ( $source === 'foreign_key' )
+            || ( $oldRelationName !== null && isset( $strictMap[$sourceTable][$oldRelationName] ) );
+
+        if ( $isStrictFk ) {
+            if ( $oldRelationName !== null && $oldRelationName !== $relationName ) {
+                unset( $strictMap[$sourceTable][$oldRelationName] );
+            }
+            $config['source']                       = 'foreign_key';
+            $strictMap[$sourceTable][$relationName] = $config;
+
+            $this->relationsMap = $strictMap;
+            $this->saveToCache( $this->relationsMap, 'relations_map', 'Strict database relations (FOREIGN KEY)' );
+        } else {
+            if ( $oldRelationName !== null && $oldRelationName !== $relationName ) {
+                unset( $implicitMap[$sourceTable][$oldRelationName] );
+            }
+            $config['source']                         = in_array( $source, ['implicit_id', 'manual'], true ) ? $source : 'manual';
+            $implicitMap[$sourceTable][$relationName] = $config;
+
+            $this->implicitRelationsMap = $implicitMap;
+            $this->saveToCache( $this->implicitRelationsMap, 'relations_id', 'Implicit database relations (*_id convention)' );
+        }
+    }
+
+/**
+ * Удалить связь из карты
+ */
+    public function deleteRelation_OLD(
+        string $sourceTable,
+        string $relationName
+    ): void {
+        $this->ensureCacheDir();
+
+        $strictMap   = $this->loadFromCache( $this->getStrictPhpPath() ) ?? [];
+        $implicitMap = $this->loadFromCache( $this->getImplicitPhpPath() ) ?? [];
+
+        if ( isset( $strictMap[$sourceTable][$relationName] ) ) {
+            unset( $strictMap[$sourceTable][$relationName] );
+            if ( empty( $strictMap[$sourceTable] ) ) {
+                unset( $strictMap[$sourceTable] );
+            }
+            $this->relationsMap = $strictMap;
+            $this->saveToCache( $this->relationsMap, 'relations_map', 'Strict database relations (FOREIGN KEY)' );
+        }
+
+        if ( isset( $implicitMap[$sourceTable][$relationName] ) ) {
+            unset( $implicitMap[$sourceTable][$relationName] );
+            if ( empty( $implicitMap[$sourceTable] ) ) {
+                unset( $implicitMap[$sourceTable] );
+            }
+            $this->implicitRelationsMap = $implicitMap;
+            $this->saveToCache( $this->implicitRelationsMap, 'relations_id', 'Implicit database relations (*_id convention)' );
+        }
+    }
+
+/**
+ * Слияние автообнаруженных связей с сохранёнными по сигнатуре (type|table|foreign_key|owner_key)
+ */
+    private function mergeRelationsBySignature(
+        array $autoMap,
+        array $existingMap,
+        bool  $preserveCustom,
+        bool  $keepManual
+    ): array {
+        if ( !$preserveCustom ) {
+            return $autoMap;
+        }
+
+        // Индексируем существующие связи по уникальной сигнатуре
+        $indexedExisting = [];
+        foreach ( $existingMap as $table => $rels ) {
+            foreach ( $rels as $relName => $relCfg ) {
+                $sig                           = $this->buildRelationSignature( $relCfg );
+                $indexedExisting[$table][$sig] = [
+                    'name'   => $relName,
+                    'config' => $relCfg,
+                ];
+            }
+        }
+
+        $result = [];
+
+        foreach ( $autoMap as $table => $rels ) {
+            foreach ( $rels as $autoName => $autoCfg ) {
+                $sig = $this->buildRelationSignature( $autoCfg );
+
+                if ( isset( $indexedExisting[$table][$sig] ) ) {
+                    $savedName = $indexedExisting[$table][$sig]['name'];
+                    $savedCfg  = $indexedExisting[$table][$sig]['config'];
+
+                    // Сохраняем кастомный display_field, если он был выбран
+                    if ( !empty( $savedCfg['display_field'] ) ) {
+                        $autoCfg['display_field'] = $savedCfg['display_field'];
+                    }
+
+                    $result[$table][$savedName] = $autoCfg;
+                } else {
+                    $result[$table][$autoName] = $autoCfg;
+                }
+            }
+        }
+
+        // Переносим все ручные связи ('source' => 'manual'), добавленные через конструктор
+        if ( $keepManual ) {
+            foreach ( $existingMap as $table => $rels ) {
+                foreach ( $rels as $relName => $relCfg ) {
+                    if ( ( $relCfg['source'] ?? '' ) === 'manual' && !isset( $result[$table][$relName] ) ) {
+                        $result[$table][$relName] = $relCfg;
+                    }
+                }
+            }
+        }
+
+        return $result;
+    }
+
+    private function buildRelationSignature( array $rel ): string
+    {
+        return implode( '|', [
+            (string) ( $rel['type'] ?? '' ),
+            (string) ( $rel['table'] ?? '' ),
+            (string) ( $rel['foreign_key'] ?? '' ),
+            (string) ( $rel['owner_key'] ?? 'id' ),
+        ] );
     }
 
     /**
