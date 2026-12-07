@@ -47,22 +47,6 @@ return array (
       'foreign_key' => 'company_id',
       'owner_key' => 'id',
     ),
-    'orderSeller' => 
-    array (
-      'type' => 'hasMany',
-      'source' => 'foreign_key',
-      'table' => 'orders',
-      'foreign_key' => 'seller_id',
-      'owner_key' => 'id',
-    ),
-    'orderBuyer' => 
-    array (
-      'type' => 'hasMany',
-      'source' => 'foreign_key',
-      'table' => 'orders',
-      'foreign_key' => 'buyer_id',
-      'owner_key' => 'id',
-    ),
     'invoiceBuyer' => 
     array (
       'type' => 'hasMany',
@@ -76,6 +60,22 @@ return array (
       'type' => 'hasMany',
       'source' => 'foreign_key',
       'table' => 'invoices',
+      'foreign_key' => 'seller_id',
+      'owner_key' => 'id',
+    ),
+    'orderBuyer' => 
+    array (
+      'type' => 'hasMany',
+      'source' => 'foreign_key',
+      'table' => 'orders',
+      'foreign_key' => 'buyer_id',
+      'owner_key' => 'id',
+    ),
+    'orderSeller' => 
+    array (
+      'type' => 'hasMany',
+      'source' => 'foreign_key',
+      'table' => 'orders',
       'foreign_key' => 'seller_id',
       'owner_key' => 'id',
     ),

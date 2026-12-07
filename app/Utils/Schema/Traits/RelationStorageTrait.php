@@ -36,7 +36,7 @@ trait RelationStorageTrait
         return is_array( $data ) ? $data : null;
     }
 
-    protected function saveToCache_OLD(
+    protected function saveRelationToCache(
         array  $data,
         string $baseName,
         string $headerComment
@@ -49,6 +49,10 @@ trait RelationStorageTrait
         $content = "<?php\n// {$headerComment}\nreturn {$export};\n";
 
         file_put_contents( $phpPath, $content, LOCK_EX );
+
+        if ( function_exists( 'opcache_invalidate' ) ) {
+            opcache_invalidate( $phpPath, true );
+        }
 
         if ( $this->generateJson ) {
             $jsonPath = rtrim( $this->cacheDir, '/\\' ) . DIRECTORY_SEPARATOR . $baseName . '.json';
@@ -87,7 +91,7 @@ trait RelationStorageTrait
             $strictMap[$sourceTable][$relationName] = $config;
 
             $this->relationsMap = $strictMap;
-            $this->saveToCache( $this->relationsMap, 'relations_map', 'Strict database relations (FOREIGN KEY)' );
+            $this->saveRelationToCache( $this->relationsMap, 'relations_map', 'Strict database relations (FOREIGN KEY)' );
         } else {
             if ( $oldRelationName !== null && $oldRelationName !== $relationName ) {
                 unset( $implicitMap[$sourceTable][$oldRelationName] );
@@ -96,7 +100,7 @@ trait RelationStorageTrait
             $implicitMap[$sourceTable][$relationName] = $config;
 
             $this->implicitRelationsMap = $implicitMap;
-            $this->saveToCache( $this->implicitRelationsMap, 'relations_id', 'Implicit database relations (*_id convention)' );
+            $this->saveRelationToCache( $this->implicitRelationsMap, 'relations_id', 'Implicit database relations (*_id convention)' );
         }
     }
 
@@ -119,7 +123,7 @@ trait RelationStorageTrait
                 unset( $strictMap[$sourceTable] );
             }
             $this->relationsMap = $strictMap;
-            $this->saveToCache( $this->relationsMap, 'relations_map', 'Strict database relations (FOREIGN KEY)' );
+            $this->saveRelationToCache( $this->relationsMap, 'relations_map', 'Strict database relations (FOREIGN KEY)' );
         }
 
         if ( isset( $implicitMap[$sourceTable][$relationName] ) ) {
@@ -128,7 +132,7 @@ trait RelationStorageTrait
                 unset( $implicitMap[$sourceTable] );
             }
             $this->implicitRelationsMap = $implicitMap;
-            $this->saveToCache( $this->implicitRelationsMap, 'relations_id', 'Implicit database relations (*_id convention)' );
+            $this->saveRelationToCache( $this->implicitRelationsMap, 'relations_id', 'Implicit database relations (*_id convention)' );
         }
     }
 }

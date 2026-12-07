@@ -316,23 +316,6 @@ class SchemaManager
         return is_array( $data ) ? TableSchema::fromArray( $data ) : null;
     }
 
-    private function saveToCache_OLD( TableSchema $schema ): void
-    {
-        $phpFile = $this->getPhpCachePath( $schema->tableName );
-        $data    = $schema->toArray();
-
-        $content = "<?php\n// Cache for table '{$schema->tableName}'\nreturn " . var_export( $data, true ) . ";\n";
-        $this->atomicWrite( $phpFile, $content );
-
-        if ( $this->generateJson ) {
-            $jsonFile    = $this->getJsonCachePath( $schema->tableName );
-            $jsonContent = json_encode( $data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE );
-            if ( $jsonContent !== false ) {
-                $this->atomicWrite( $jsonFile, $jsonContent );
-            }
-        }
-    }
-
     protected function saveToCache( TableSchema $schema ): void
     {
         $this->ensureCacheDir();

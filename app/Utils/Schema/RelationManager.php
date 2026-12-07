@@ -135,7 +135,7 @@ class RelationManager
         }
 
         $this->relationsMap = $mergedStrict;
-        $this->saveToCache( $this->relationsMap, 'relations_map', 'Strict database relations (FOREIGN KEY)' );
+        $this->saveRelationToCache( $this->relationsMap, 'relations_map', 'Strict database relations (FOREIGN KEY)' );
 
         // 2. Неявные связи (*_id без FK + ручные -> relations_id.php)
         $existingImplicit = $preserveCustom ? ( $this->loadFromCache( $this->getImplicitPhpPath() ) ?? [] ) : [];
@@ -147,7 +147,7 @@ class RelationManager
         }
 
         $this->implicitRelationsMap = $mergedImplicit;
-        $this->saveToCache( $this->implicitRelationsMap, 'relations_id', 'Implicit database relations (*_id convention)' );
+        $this->saveRelationToCache( $this->implicitRelationsMap, 'relations_id', 'Implicit database relations (*_id convention)' );
 
         return $this->all();
     }
