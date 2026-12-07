@@ -55,7 +55,7 @@ class MySubModelController extends BaseController
         $schema   = $subModel->schema();
 
         $rows = $subModel
-            ->with( $belongsToNames )
+        // ->with( $belongsToNames )
             ->applyQuery(
                 queryParams: $queryParams,
                 onlyDisplayed: true,

@@ -47,9 +47,9 @@
                 </ul>
             </div>
 
-            <div class="card-body p-0 tab-content">
+                        <div class="card-body p-0 tab-content">
 
-                {* Вкладка 1: Банковские счета *}
+                {* Вкладка 1: Банковские счета (iban, bank_name, bic, currency, is_primary) *}
                 <div class="tab-pane fade show active" id="tab-accounts" role="tabpanel">
                     <div class="p-2 bg-body-tertiary border-bottom d-flex justify-content-end">
                         <a href="/mysubs/company_bank_accounts/create?company_id={$recordId|escape}" class="btn btn-primary btn-sm py-0 px-2">
@@ -61,6 +61,7 @@
                             <thead class="table-light">
                                 <tr>
                                     <th class="ps-3">IBAN / Расчётный счёт</th>
+                                    <th>Банк / БИК</th>
                                     <th>Валюта</th>
                                     <th>Основной</th>
                                     <th class="pe-3 text-end" style="width: 80px;">Действия</th>
@@ -70,10 +71,16 @@
                                 {if $bankAccounts && count($bankAccounts) > 0}
                                     {foreach $bankAccounts as $acc}
                                         <tr>
-                                            <td class="ps-3 font-monospace">{$acc->iban|default:$acc->account_number|default:'—'|escape}</td>
+                                            <td class="ps-3 font-monospace">{$acc->iban|default:'—'|escape}</td>
+                                            <td>
+                                                {$acc->bank_name|default:'—'|escape}
+                                                {if isset($acc->bic) && $acc->bic}
+                                                    <span class="text-body-secondary font-monospace">({$acc->bic|escape})</span>
+                                                {/if}
+                                            </td>
                                             <td>{$acc->currency|default:'BYN'|escape}</td>
                                             <td>
-                                                {if $acc->is_default|default:false}
+                                                {if $acc->is_primary|default:false}
                                                     <span class="badge text-bg-success">Да</span>
                                                 {else}
                                                     <span class="badge text-bg-secondary">Нет</span>
@@ -85,14 +92,14 @@
                                         </tr>
                                     {/foreach}
                                 {else}
-                                    <tr><td colspan="4" class="text-center py-3 text-body-secondary">Банковские счета не добавлены</td></tr>
+                                    <tr><td colspan="5" class="text-center py-3 text-body-secondary">Банковские счета не добавлены</td></tr>
                                 {/if}
                             </tbody>
                         </table>
                     </div>
                 </div>
 
-                {* Вкладка 2: Контакты *}
+                {* Вкладка 2: Контакты (address_type, address_text, phone, email, contact_person, note) *}
                 <div class="tab-pane fade" id="tab-contacts" role="tabpanel">
                     <div class="p-2 bg-body-tertiary border-bottom d-flex justify-content-end">
                         <a href="/mysubs/company_contacts/create?company_id={$recordId|escape}" class="btn btn-primary btn-sm py-0 px-2">
@@ -103,8 +110,10 @@
                         <table class="table table-sm table-hover align-middle mb-0 small">
                             <thead class="table-light">
                                 <tr>
-                                    <th class="ps-3">Тип / Название</th>
-                                    <th>Значение</th>
+                                    <th class="ps-3">Тип адреса</th>
+                                    <th>Адрес</th>
+                                    <th>Телефон / Email</th>
+                                    <th>Контактное лицо</th>
                                     <th>Примечание</th>
                                     <th class="pe-3 text-end" style="width: 80px;">Действия</th>
                                 </tr>
@@ -113,23 +122,34 @@
                                 {if $contacts && count($contacts) > 0}
                                     {foreach $contacts as $cnt}
                                         <tr>
-                                            <td class="ps-3">{$cnt->type|default:$cnt->name|default:'—'|escape}</td>
-                                            <td class="font-monospace">{$cnt->value|default:$cnt->phone|default:$cnt->email|default:'—'|escape}</td>
-                                            <td class="text-body-secondary">{$cnt->comment|default:'—'|escape}</td>
+                                            <td class="ps-3">
+                                                <span class="badge text-bg-light border text-body font-monospace">
+                                                    {$cnt->address_type|default:'—'|escape}
+                                                </span>
+                                            </td>
+                                            <td>{$cnt->address_text|default:'—'|escape}</td>
+                                            <td class="font-monospace">
+                                                <div>{$cnt->phone|default:'—'|escape}</div>
+                                                {if isset($cnt->email) && $cnt->email}
+                                                    <div class="text-body-secondary">{$cnt->email|escape}</div>
+                                                {/if}
+                                            </td>
+                                            <td>{$cnt->contact_person|default:'—'|escape}</td>
+                                            <td class="text-body-secondary">{$cnt->note|default:'—'|escape}</td>
                                             <td class="pe-3 text-end">
                                                 <a href="/mysubs/company_contacts/edit/{$cnt->id|escape}" class="btn btn-outline-secondary btn-sm py-0 px-2" title="Редактировать">✎</a>
                                             </td>
                                         </tr>
                                     {/foreach}
                                 {else}
-                                    <tr><td colspan="4" class="text-center py-3 text-body-secondary">Контакты не добавлены</td></tr>
+                                    <tr><td colspan="6" class="text-center py-3 text-body-secondary">Контакты не добавлены</td></tr>
                                 {/if}
                             </tbody>
                         </table>
                     </div>
                 </div>
 
-                {* Вкладка 3: Сотрудники *}
+                {* Вкладка 3: Сотрудники (name_nom, title_nom, reason, credits, is_active) *}
                 <div class="tab-pane fade" id="tab-employees" role="tabpanel">
                     <div class="p-2 bg-body-tertiary border-bottom d-flex justify-content-end">
                         <a href="/mysubs/company_employees/create?company_id={$recordId|escape}" class="btn btn-primary btn-sm py-0 px-2">
@@ -142,7 +162,8 @@
                                 <tr>
                                     <th class="ps-3">ФИО</th>
                                     <th>Должность</th>
-                                    <th>Телефон / Email</th>
+                                    <th>Основание</th>
+                                    <th>Контакты</th>
                                     <th class="pe-3 text-end" style="width: 80px;">Действия</th>
                                 </tr>
                             </thead>
@@ -150,19 +171,25 @@
                                 {if $employees && count($employees) > 0}
                                     {foreach $employees as $emp}
                                         <tr>
-                                            <td class="ps-3 fw-semibold">{$emp->full_name|default:$emp->name|default:'—'|escape}</td>
-                                            <td>{$emp->position|default:'—'|escape}</td>
-                                            <td class="font-monospace">{$emp->phone|default:$emp->email|default:'—'|escape}</td>
+                                            <td class="ps-3 fw-semibold">{$emp->name_nom|default:'—'|escape}</td>
+                                            <td>{$emp->title_nom|default:'—'|escape}</td>
+                                            <td class="text-body-secondary">{$emp->reason|default:'—'|escape}</td>
+                                            <td class="font-monospace">{$emp->credits|default:'—'|escape}</td>
                                             <td class="pe-3 text-end">
                                                 <a href="/mysubs/company_employees/edit/{$emp->id|escape}" class="btn btn-outline-secondary btn-sm py-0 px-2" title="Редактировать">✎</a>
                                             </td>
                                         </tr>
                                     {/foreach}
                                 {else}
-                                    <tr><td colspan="4" class="text-center py-3 text-body-secondary">Сотрудники не добавлены</td></tr>
+                                    <tr><td colspan="5" class="text-center py-3 text-body-secondary">Сотрудники не добавлены</td></tr>
                                 {/if}
                             </tbody>
                         </table>
+                    </div>
+                </div>
+
+            </div>
+
 
 {/if}
 
