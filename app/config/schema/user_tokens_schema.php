@@ -1,5 +1,5 @@
 <?php
-// Cache for table 'user_tokens'
+// Auto-generated table schema for 'user_tokens'
 return array (
   'table_info' => 
   array (

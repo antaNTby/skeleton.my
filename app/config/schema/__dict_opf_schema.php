@@ -1,5 +1,5 @@
 <?php
-// Cache for table '__dict_opf'
+// Auto-generated table schema for '__dict_opf'
 return array (
   'table_info' => 
   array (

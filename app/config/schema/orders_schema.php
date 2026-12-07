@@ -1,5 +1,5 @@
 <?php
-// Cache for table 'orders'
+// Auto-generated table schema for 'orders'
 return array (
   'table_info' => 
   array (

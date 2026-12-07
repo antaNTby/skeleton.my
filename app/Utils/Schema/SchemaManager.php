@@ -316,7 +316,7 @@ class SchemaManager
         return is_array( $data ) ? TableSchema::fromArray( $data ) : null;
     }
 
-    private function saveToCache( TableSchema $schema ): void
+    private function saveToCache_OLD( TableSchema $schema ): void
     {
         $phpFile = $this->getPhpCachePath( $schema->tableName );
         $data    = $schema->toArray();
@@ -330,6 +330,31 @@ class SchemaManager
             if ( $jsonContent !== false ) {
                 $this->atomicWrite( $jsonFile, $jsonContent );
             }
+        }
+    }
+
+    protected function saveToCache( TableSchema $schema ): void
+    {
+        $this->ensureCacheDir();
+
+        $phpPath = $this->getPhpCachePath( $schema->tableName );
+        $export  = var_export( $schema->toArray(), true );
+        $content = "<?php\n// Auto-generated table schema for '{$schema->tableName}'\nreturn {$export};\n";
+
+        file_put_contents( $phpPath, $content, LOCK_EX );
+
+        // Сбрасываем скомпилированный байт-код файла в OPcache для мгновенного применения
+        if ( function_exists( 'opcache_invalidate' ) ) {
+            opcache_invalidate( $phpPath, true );
+        }
+
+        if ( $this->generateJson ) {
+            $jsonPath = $this->getJsonCachePath( $schema->tableName );
+            file_put_contents(
+                $jsonPath,
+                json_encode( $schema->toArray(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE ),
+                LOCK_EX
+            );
         }
     }
 

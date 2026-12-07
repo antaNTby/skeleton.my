@@ -1,5 +1,5 @@
 <?php
-// Cache for table 'audit_logs'
+// Auto-generated table schema for 'audit_logs'
 return array (
   'table_info' => 
   array (

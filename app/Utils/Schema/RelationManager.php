@@ -151,4 +151,5 @@ class RelationManager
 
         return $this->all();
     }
+
 }

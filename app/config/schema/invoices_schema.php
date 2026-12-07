@@ -1,5 +1,5 @@
 <?php
-// Cache for table 'invoices'
+// Auto-generated table schema for 'invoices'
 return array (
   'table_info' => 
   array (
