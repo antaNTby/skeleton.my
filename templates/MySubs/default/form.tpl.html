@@ -10,6 +10,8 @@
 {assign var="actionUrl" value=$template_data.actionUrl}
 {assign var="backUrl" value=$template_data.backUrl}
 {assign var="errors" value=$template_data.errors|default:[]}
+{assign var="returnUrl" value=$template_data.returnUrl|default:$backUrl}
+
 
 <div class="py-3">
 
@@ -45,6 +47,8 @@
     {/if}
 
     <form method="post" action="{$actionUrl|escape}" class="card shadow-sm">
+        <input type="hidden" name="return_url" value="{$returnUrl|escape}">
+
         <div class="card-body">
 
             {* 1. Сначала рендерим все hidden-поля (например, первичный ключ id) *}
@@ -107,4 +111,19 @@
     {/block}
 
 </div>
+{/block}
+{block scripts}
+    {$smarty.block.parent}
+    <script nonce="{$csp_nonce}">
+    {literal}
+        document.addEventListener('DOMContentLoaded', function () {
+            if (window.location.hash) {
+                const tabTrigger = document.querySelector('[data-bs-target="' + window.location.hash + '"]');
+                if (tabTrigger && window.bootstrap && window.bootstrap.Tab) {
+                    window.bootstrap.Tab.getOrCreateInstance(tabTrigger).show();
+                }
+            }
+        });
+    {/literal}
+    </script>
 {/block}

@@ -119,48 +119,53 @@ class MySubModelController extends BaseController
         ] );
     }
 
-    /**
-     * Форма создания записи: GET /mysubs/@table/create
-     */
+##
+
+/**
+ * Форма создания записи: GET /mysubs/@table/create
+ */
     public function create( string $table ): void
     {
         $this->initTable( $table );
 
+        $queryParams   = $this->app->request()->query->getData();
+        $backUrl       = $this->resolveBackUrl( $queryParams['return_url'] ?? null );
         $subModel      = $this->createModel();
         $selectOptions = $subModel->getSelectOptions();
 
-### Небольшой бонус для кнопок «+ Добавить ...» (`?company_id=5`):
-### В `MySubModelController::create()` можно сразу передавать GET-параметры как значения по умолчанию в `SmartyControl::forTable`:
-### ```php
-
-        $prefillData = $this->app->request()->query->getData();
+        // Берём только те GET-параметры, которые совпадают с реальными полями таблицы (например, company_id)
+        $prefillData = array_intersect_key( $queryParams, array_flip( $subModel->schema()->fields ) );
 
         $controls = SmartyControl::forTable(
             tableName: $this->tableName,
             rowData: $prefillData,
-            selectOptions: $selectOptions
+            selectOptions: $selectOptions,
+            fieldOverrides: $subModel->getFieldOverrides()
         );
 
         $this->_render( 'form', [
             'tableName' => $this->tableName,
             'isEdit'    => false,
             'recordId'  => null,
-            'row'       => [],
+            'record'    => null,
+            'row'       => $prefillData,
             'controls'  => $controls,
             'actionUrl' => self::PATH . "{$this->tableName}/store",
-            'backUrl' => self::PATH . "{$this->tableName}",
-            'errors' => [],
+            'backUrl'   => $backUrl,
+            'returnUrl' => $backUrl,
+            'errors'    => [],
         ] );
     }
 
-    /**
-     * Сохранение новой записи: POSTself:PATH. @table/store
-     */
+/**
+ * Сохранение новой записи: POST /mysubs/@table/store
+ */
     public function store( string $table ): void
     {
         $this->initTable( $table );
 
         $postData = $this->app->request()->data->getData();
+        $backUrl  = $this->resolveBackUrl( $postData['return_url'] ?? null );
         $subModel = $this->createModel();
 
         try {
@@ -171,41 +176,51 @@ class MySubModelController extends BaseController
             $saveMode = (string) ( $postData['save_mode'] ?? 'exit' );
 
             if ( $saveMode === 'stay' && $newId !== null ) {
-                $this->app->redirect( self::PATH . "{$this->tableName}/edit/{$newId}" );
+                $editUrl = self::PATH . "{$this->tableName}/edit/{$newId}";
+                if ( $backUrl !== self::PATH . "{$this->tableName}" ) {
+                    $editUrl .= '?return_url=' . rawurlencode( $backUrl );
+                }
+                $this->app->redirect( $editUrl );
 
                 return;
             }
 
-            $this->app->redirect( self::PATH . "{$this->tableName}" );
+            $this->app->redirect( $backUrl );
         } catch ( Throwable $e ) {
             $selectOptions = $subModel->getSelectOptions();
             $controls      = SmartyControl::forTable(
                 tableName: $this->tableName,
                 rowData: $postData,
-                selectOptions: $selectOptions
+                selectOptions: $selectOptions,
+                fieldOverrides: $subModel->getFieldOverrides()
             );
 
             $this->_render( 'form', [
                 'tableName' => $this->tableName,
                 'isEdit'    => false,
                 'recordId'  => null,
+                'record'    => null,
                 'row'       => $postData,
                 'controls'  => $controls,
                 'actionUrl' => self::PATH . "{$this->tableName}/store",
-                'backUrl' => self::PATH . "{$this->tableName}",
-                'errors' => [$e->getMessage()],
+                'backUrl'   => $backUrl,
+                'returnUrl' => $backUrl,
+                'errors'    => [$e->getMessage()],
             ] );
         }
     }
 
-    /**
-     * Форма редактирования записи: GETself:PATH. @table/edit/@id
-     */
+/**
+ * Форма редактирования записи: GET /mysubs/@table/edit/@id
+ */
     public function edit(
         string $table,
         string $id
     ): void {
         $this->initTable( $table );
+
+        $queryParams = $this->app->request()->query->getData();
+        $backUrl     = $this->resolveBackUrl( $queryParams['return_url'] ?? null );
 
         $subModel  = $this->createModel();
         $relations = $subModel->getEditRelations();
@@ -217,13 +232,12 @@ class MySubModelController extends BaseController
             return;
         }
 
-        bdump( $record );
-
         $selectOptions = $subModel->getSelectOptions();
         $controls      = SmartyControl::forTable(
             tableName: $this->tableName,
             rowData: $record,
-            selectOptions: $selectOptions
+            selectOptions: $selectOptions,
+            fieldOverrides: $subModel->getFieldOverrides()
         );
 
         $this->_render( 'form', [
@@ -234,14 +248,15 @@ class MySubModelController extends BaseController
             'row'       => $record->getData(),
             'controls'  => $controls,
             'actionUrl' => self::PATH . "{$this->tableName}/update/{$id}",
-            'backUrl' => self::PATH . "{$this->tableName}",
-            'errors' => [],
+            'backUrl'   => $backUrl,
+            'returnUrl' => $backUrl,
+            'errors'    => [],
         ] );
     }
 
-    /**
-     * Обновление существующей записи: POSTself:PATH. @table/update/@id
-     */
+/**
+ * Обновление существующей записи: POST /mysubs/@table/update/@id
+ */
     public function update(
         string $table,
         string $id
@@ -258,38 +273,63 @@ class MySubModelController extends BaseController
         }
 
         $postData = $this->app->request()->data->getData();
+        $backUrl  = $this->resolveBackUrl( $postData['return_url'] ?? null );
 
         try {
             $record->fill( $postData )->update();
 
             $saveMode = (string) ( $postData['save_mode'] ?? 'exit' );
             if ( $saveMode === 'stay' ) {
-                $this->app->redirect( self::PATH . "{$this->tableName}/edit/{$id}" );
+                $editUrl = self::PATH . "{$this->tableName}/edit/{$id}";
+                if ( $backUrl !== self::PATH . "{$this->tableName}" ) {
+                    $editUrl .= '?return_url=' . rawurlencode( $backUrl );
+                }
+                $this->app->redirect( $editUrl );
 
                 return;
             }
 
-            $this->app->redirect( self::PATH . "{$this->tableName}" );
+            $this->app->redirect( $backUrl );
         } catch ( Throwable $e ) {
             $selectOptions = $subModel->getSelectOptions();
             $controls      = SmartyControl::forTable(
                 tableName: $this->tableName,
                 rowData: array_merge( $record->getData(), $postData ),
-                selectOptions: $selectOptions
+                selectOptions: $selectOptions,
+                fieldOverrides: $subModel->getFieldOverrides()
             );
 
             $this->_render( 'form', [
                 'tableName' => $this->tableName,
                 'isEdit'    => true,
                 'recordId'  => $id,
+                'record'    => $record,
                 'row'       => $record->getData(),
                 'controls'  => $controls,
                 'actionUrl' => self::PATH . "{$this->tableName}/update/{$id}",
-                'backUrl' => self::PATH . "{$this->tableName}",
-                'errors' => [$e->getMessage()],
+                'backUrl'   => $backUrl,
+                'returnUrl' => $backUrl,
+                'errors'    => [$e->getMessage()],
             ] );
         }
     }
+
+/**
+ * Безопасная проверка адреса возврата (разрешены только внутренние относительные пути)
+ */
+    private function resolveBackUrl( mixed $rawUrl ): string
+    {
+        $default = self::PATH . "{$this->tableName}";
+        $url     = trim( (string) $rawUrl );
+
+        if ( $url === '' || !str_starts_with( $url, '/' ) || str_starts_with( $url, '//' ) ) {
+            return $default;
+        }
+
+        return $url;
+    }
+
+##
 
     /**
      * Удаление записи: POSTself:PATH. @table/delete/@id

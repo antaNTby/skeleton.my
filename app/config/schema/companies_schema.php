@@ -32,23 +32,10 @@ return array (
   'displayed_fields' => 
   array (
     0 => 'id',
-    1 => 'opf_id',
-    2 => 'name',
-    3 => 'full_name',
-    4 => 'unp',
-    5 => 'okpo',
-    6 => 'legal_address',
-    7 => 'status',
-    8 => 'dir_name_nom',
-    9 => 'dir_name_gen',
-    10 => 'bank_credits',
-    11 => 'contact_info',
-    12 => 'is_actual',
-    13 => 'note',
-    14 => 'admin_note',
-    15 => 'sort_order',
-    16 => 'created_at',
-    17 => 'updated_at',
+    1 => 'name',
+    2 => 'legal_address',
+    3 => 'status',
+    4 => 'dir_name_nom',
   ),
   'filter_fields' => 
   array (
