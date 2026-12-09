@@ -15,17 +15,20 @@
 <input
     type="text"
     data-type="unp"
-    class="smarty-control form-control form-control-sm {$text_align|default:'text-center'} text-bg-light"
+    class="smarty-control form-control form-control-sm text-end text-bg-light"
     id="{$fieldId}"
     lang="ru-RU"
     name="{$fieldId}"
     value="{$current_value|default:''|escape}"
-    pattern="\d{3}\s\d{3}\s\d{3}"
+    pattern="{literal}[0-9]{3}[ ]?[0-9]{3}[ ]?[0-9]{3}{/literal}"
+
+
     placeholder="{$placeholder|default:'000 000 000'|escape}"
     {if $readonly|isset && $readonly}readonly="readonly"{/if}
     {if $disabled|isset && $disabled}disabled="disabled"{/if}
     {if isset($required) && $required}required="required"{/if}
 >
+
 
 {if isset($hint) && $hint !== '' && $hint !== ($label|default:'')}
     <div class="form-text small">{$hint|escape}</div>
