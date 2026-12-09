@@ -149,9 +149,9 @@ $app->map( 'renderSmarty', function (
 
     // Извлекаем flash-сообщения из сессии и очищаем их, если они не были переданы вручную
     if ( !array_key_exists( 'flash_messages', $data ) ) {
-        $flashes = (array) $session->get( '_flash_messages', [] );
+        $flashes = (array) $session->get( 'flash_messages', [] );
         if ( !empty( $flashes ) ) {
-            $session->delete( '_flash_messages' );
+            $session->delete( 'flash_messages' );
         }
         $data['flash_messages'] = $flashes;
     }

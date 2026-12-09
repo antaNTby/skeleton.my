@@ -10,13 +10,17 @@ use App\Utils\Schema\SchemaManager;
 use Flight;
 use flight\database\SimplePdo;
 use flight\Engine;
+use flight\Session;
 
 abstract class BaseController
 {
+    protected Session $session;
     protected SimplePdo $db;
     protected SchemaManager $schemaManager;
     protected RelationManager $relationManager;
     protected string $tableName = '';
+
+    public const PATH = 'MySubs/';
 
     public function __construct(
         protected readonly Engine $app,
@@ -25,6 +29,7 @@ abstract class BaseController
         $this->db              = $container->get( SimplePdo::class );
         $this->schemaManager   = $container->get( SchemaManager::class );
         $this->relationManager = $container->get( RelationManager::class );
+        $this->session         = $container->get( Session::class );
     }
 
     /**
@@ -34,7 +39,7 @@ abstract class BaseController
         string $method = 'index',
         array  $data = []
     ): void {
-        $templateName = 'MySubs/' . $this->tableName . '/' . $method;
+        $templateName = self::PATH . $this->tableName . '/' . $method;
         $templatePath = str_replace(
             ['/', '\\'],
             DIRECTORY_SEPARATOR,
@@ -42,7 +47,7 @@ abstract class BaseController
         );
 
         if ( !is_file( $templatePath ) ) {
-            $templateName = 'MySubs/default/' . $method;
+            $templateName = self::PATH . 'default/' . $method;
         }
 
         $this->app->renderSmarty( $templateName, ['template_data' => $data] );
@@ -69,6 +74,18 @@ abstract class BaseController
             $this->schemaManager,
             $this->relationManager
         );
+    }
+
+    protected function addFlash(
+        string $type,
+        string $message
+    ): void {
+        $flashes   = (array) $this->session->get( 'flash_messages', [] );
+        $flashes[] = [
+            'type'    => $type,
+            'message' => $message,
+        ];
+        $this->session->set( 'flash_messages', $flashes );
     }
 
 }

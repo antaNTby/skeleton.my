@@ -14,7 +14,7 @@ use Throwable;
 class MySubModelController extends BaseController
 {
 
-    public const PATH = '/MySubs/';
+    public const PATH = 'MySubs/';
 
     /**
      * Список записей: GET /mysubs/@table
@@ -24,7 +24,7 @@ class MySubModelController extends BaseController
         $this->initTable( $table );
 
         $queryParams = $this->app->request()->query->getData();
-        $baseUrl     = self::PATH . "{$this->tableName}";
+        $baseUrl     = '/' . self::PATH . "{$this->tableName}";
 
         // 1. Подсчёт общего количества записей по текущим фильтрам
         $countModel = $this->createModel();
@@ -150,7 +150,7 @@ class MySubModelController extends BaseController
             'record'    => null,
             'row'       => $prefillData,
             'controls'  => $controls,
-            'actionUrl' => self::PATH . "{$this->tableName}/store",
+            'actionUrl' => '/' . self::PATH . "{$this->tableName}/store",
             'backUrl'   => $backUrl,
             'returnUrl' => $backUrl,
             'errors'    => [],
@@ -176,15 +176,17 @@ class MySubModelController extends BaseController
             $saveMode = (string) ( $postData['save_mode'] ?? 'exit' );
 
             if ( $saveMode === 'stay' && $newId !== null ) {
-                $editUrl = self::PATH . "{$this->tableName}/edit/{$newId}";
-                if ( $backUrl !== self::PATH . "{$this->tableName}" ) {
+                $editUrl = '/' . self::PATH . "{$this->tableName}/edit/{$newId}";
+                if ( $backUrl !== '/' . self::PATH . "{$this->tableName}" ) {
                     $editUrl .= '?return_url=' . rawurlencode( $backUrl );
                 }
+                $this->addFlash( 'success', "Запись #{$newId} успешно создана." );
                 $this->app->redirect( $editUrl );
 
                 return;
             }
 
+            $this->addFlash( 'success', "Запись #{$newId} успешно создана." );
             $this->app->redirect( $backUrl );
         } catch ( Throwable $e ) {
             $selectOptions = $subModel->getSelectOptions();
@@ -202,7 +204,7 @@ class MySubModelController extends BaseController
                 'record'    => null,
                 'row'       => $postData,
                 'controls'  => $controls,
-                'actionUrl' => self::PATH . "{$this->tableName}/store",
+                'actionUrl' => '/' . self::PATH . "{$this->tableName}/store",
                 'backUrl'   => $backUrl,
                 'returnUrl' => $backUrl,
                 'errors'    => [$e->getMessage()],
@@ -247,7 +249,7 @@ class MySubModelController extends BaseController
             'record'    => $record,
             'row'       => $record->getData(),
             'controls'  => $controls,
-            'actionUrl' => self::PATH . "{$this->tableName}/update/{$id}",
+            'actionUrl' => '/' . self::PATH . "{$this->tableName}/update/{$id}",
             'backUrl'   => $backUrl,
             'returnUrl' => $backUrl,
             'errors'    => [],
@@ -280,15 +282,17 @@ class MySubModelController extends BaseController
 
             $saveMode = (string) ( $postData['save_mode'] ?? 'exit' );
             if ( $saveMode === 'stay' ) {
-                $editUrl = self::PATH . "{$this->tableName}/edit/{$id}";
-                if ( $backUrl !== self::PATH . "{$this->tableName}" ) {
+                $editUrl = '/' . self::PATH . "{$this->tableName}/edit/{$id}";
+                if ( $backUrl !== '/' . self::PATH . "{$this->tableName}" ) {
                     $editUrl .= '?return_url=' . rawurlencode( $backUrl );
                 }
+                $this->addFlash( 'success', "Изменения в записи #{$id} сохранены." );
                 $this->app->redirect( $editUrl );
 
                 return;
             }
 
+            $this->addFlash( 'success', "Изменения в записи #{$id} сохранены." );
             $this->app->redirect( $backUrl );
         } catch ( Throwable $e ) {
             $selectOptions = $subModel->getSelectOptions();
@@ -306,7 +310,7 @@ class MySubModelController extends BaseController
                 'record'    => $record,
                 'row'       => $record->getData(),
                 'controls'  => $controls,
-                'actionUrl' => self::PATH . "{$this->tableName}/update/{$id}",
+                'actionUrl' => '/' . self::PATH . "{$this->tableName}/update/{$id}",
                 'backUrl'   => $backUrl,
                 'returnUrl' => $backUrl,
                 'errors'    => [$e->getMessage()],
@@ -319,7 +323,7 @@ class MySubModelController extends BaseController
  */
     private function resolveBackUrl( mixed $rawUrl ): string
     {
-        $default = self::PATH . "{$this->tableName}";
+        $default = '/' . self::PATH . "{$this->tableName}";
         $url     = trim( (string) $rawUrl );
 
         if ( $url === '' || !str_starts_with( $url, '/' ) || str_starts_with( $url, '//' ) ) {
@@ -345,9 +349,10 @@ class MySubModelController extends BaseController
 
         if ( $record && $record->isHydrated() ) {
             $record->delete();
+            $this->addFlash( 'warning', "Запись #{$id} удалена." );
         }
 
-        $this->app->redirect( self::PATH . "{$this->tableName}" );
+        $this->app->redirect( '/' . self::PATH . "{$this->tableName}" );
     }
 
 }
