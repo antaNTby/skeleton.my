@@ -138,17 +138,25 @@ $ext = new SmartyCustomExtension();
 $ext->register( $smarty );
 
 // Map Flight render → Twig (single documented view path)
+// Map Flight render → Smarty (с автоматической инъекцией flash-уведомлений из сессии)
 $app->map( 'renderSmarty', function (
     string $template,
     array  $data = []
-) use ( $app, $smarty ) {
-    // Allow "welcome" or "welcome.tpl.html"
+) use ( $app, $smarty, $session ) {
     if ( substr( $template, -9 ) !== '.tpl.html' ) {
         $template .= '.tpl.html';
     }
 
+    // Извлекаем flash-сообщения из сессии и очищаем их, если они не были переданы вручную
+    if ( !array_key_exists( 'flash_messages', $data ) ) {
+        $flashes = (array) $session->get( '_flash_messages', [] );
+        if ( !empty( $flashes ) ) {
+            $session->delete( '_flash_messages' );
+        }
+        $data['flash_messages'] = $flashes;
+    }
+
     $smarty->assign( $data );
-    // $smarty->fetch( $template );
     $app->response()->write( $smarty->fetch( $template ) );
 } );
 
