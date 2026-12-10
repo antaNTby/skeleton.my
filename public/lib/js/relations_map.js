@@ -1,5 +1,6 @@
+import { showToast } from './utils/toast.js';
+
 /**
-relations_map.js
  * Клиентский модуль управления связями БД (RelationVisualizerController)
  */
 export class RelationsMapUI {
@@ -24,7 +25,8 @@ export class RelationsMapUI {
     }
 
     parseTablesMeta() {
-        const raw = this.root.getAttribute('data-tables-meta') || '{}';try {
+        const raw = this.root.getAttribute('data-tables-meta') || '{}';
+        try {
             return JSON.parse(raw);
         } catch (e) {
             console.error('Ошибка парсинга data-tables-meta:', e);
@@ -125,7 +127,7 @@ export class RelationsMapUI {
 
     async handleSaveRelation(form) {
         const btn = form.querySelector('button[type="submit"]')
-            || document.querySelector('button[form="' + form.id + '"]');
+            || document.querySelector(`button[form="${form.id}"]`);
 
         if (btn) btn.disabled = true;
 
@@ -135,8 +137,8 @@ export class RelationsMapUI {
                 body: new FormData(form),
                 headers: {
                     'X-Requested-With': 'XMLHttpRequest',
-                    'Accept': 'application/json'
-                }
+                    'Accept': 'application/json',
+                },
             });
 
             const data = await resp.json();
@@ -144,8 +146,10 @@ export class RelationsMapUI {
                 throw new Error(data.message || 'Ошибка сохранения');
             }
 
+            showToast(data.message || 'Связь сохранена', 'success');
+
             if (form.dataset.reload === '1') {
-                window.location.reload();
+                setTimeout(() => window.location.reload(), 600);
                 return;
             }
 
@@ -165,7 +169,7 @@ export class RelationsMapUI {
                 btn.classList.remove('btn-outline-secondary');
                 btn.classList.add('btn-outline-danger');
             }
-            alert(err.message);
+            showToast(err.message, 'danger');
         }
     }
 
@@ -178,8 +182,8 @@ export class RelationsMapUI {
                 body: new FormData(form),
                 headers: {
                     'X-Requested-With': 'XMLHttpRequest',
-                    'Accept': 'application/json'
-                }
+                    'Accept': 'application/json',
+                },
             });
 
             const data = await resp.json();
@@ -187,9 +191,16 @@ export class RelationsMapUI {
                 throw new Error(data.message || 'Ошибка удаления');
             }
 
-            window.location.reload();
+            showToast(data.message || 'Связь удалена', 'warning');
+
+            const row = form.closest('tr');
+            if (row) {
+                row.remove();
+            } else {
+                setTimeout(() => window.location.reload(), 600);
+            }
         } catch (err) {
-            alert(err.message);
+            showToast(err.message, 'danger');
         }
     }
 }

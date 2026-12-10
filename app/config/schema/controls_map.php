@@ -3,7 +3,7 @@
 return array (
   '__dict_banks' => 
   array (
-    'id' => 'input_text',
+    'id' => 'hidden',
     'bank_name' => 'input_number',
     'bic_code' => 'input_text',
     'unp' => 'input_unp',
@@ -15,7 +15,7 @@ return array (
   ),
   '__dict_opf' => 
   array (
-    'id' => 'hidden',
+    'id' => 'input_text',
     'short_name' => 'textarea',
     'full_name' => 'textarea',
     'custom_name' => 'textarea',
