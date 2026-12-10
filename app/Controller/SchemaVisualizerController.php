@@ -213,6 +213,33 @@ class SchemaVisualizerController extends BaseController
         $this->app->redirect( '/dev/schema-map?synced=1' );
     }
 
+/**
+ * POST /dev/schema-map/sync-table (пересинхронизация одной таблицы из БД)
+ */
+    public function syncTable(): void
+    {
+        $post      = $this->app->request()->data->getData();
+        $tableName = trim( (string) ( $post['table'] ?? $post['table_name'] ?? '' ) );
+
+        if ( $tableName === '' || !$this->schemaManager->has( $tableName ) ) {
+            $this->respondJsonOrRedirect( ['success' => false, 'message' => 'Таблица не найдена'], 404 );
+
+            return;
+        }
+
+        try {
+            $this->schemaManager->syncTable( $tableName, preserveCustom: true );
+            $this->controlsManager->resetTable( $tableName );
+
+            $this->respondJsonOrRedirect( [
+                'success' => true,
+                'message' => "Схема и контролы таблицы «{$tableName}» обновлены из БД",
+            ] );
+        } catch ( Throwable $e ) {
+            $this->respondJsonOrRedirect( ['success' => false, 'message' => $e->getMessage()], 500 );
+        }
+    }
+
     /**
      * POST /dev/schema-map/clear-cache (ваш исходный метод очистки кэша)
      */
