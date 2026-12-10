@@ -4,27 +4,18 @@ declare ( strict_types = 1 );
 
 namespace App\Controller;
 
-use App\Utils\Schema\RelationManager;
-use App\Utils\Schema\SchemaManager;
-use Flight;
-use Smarty\Smarty;
+use Throwable;
 
-class SchemaVisualizerController
+class SchemaVisualizerController extends BaseController
 {
-    public function __construct(
-        private readonly SchemaManager   $schemaManager,
-        private readonly RelationManager $relationManager,
-        private readonly Smarty          $smarty,
-    ) {
-    }
-
     /**
      * GET /dev/schema-map
      */
     public function index(): void
     {
-        $schemas = $this->schemaManager->all();
-        $tables  = [];
+        $schemas         = $this->schemaManager->all();
+        $controlsCatalog = $this->controlsManager->getCatalog();
+        $tables          = [];
 
         foreach ( $schemas as $tableName => $schema ) {
             $relations = $this->relationManager->forTable( $tableName );
@@ -36,7 +27,12 @@ class SchemaVisualizerController
                 }
             }
 
-// Внутри SchemaVisualizerController::index() при формировании $tables[$tableName]:
+            // Карта назначенных типов SmartyControl для колонок таблицы
+            $controlsMap = [];
+            foreach ( $schema->fields as $field ) {
+                $controlsMap[$field] = $this->controlsManager->getControlType( $tableName, $field );
+            }
+
             $tables[$tableName] = [
                 'name'         => $tableName,
                 'primaryKey'   => $schema->primaryKey,
@@ -45,27 +41,76 @@ class SchemaVisualizerController
                 'filterMap'    => array_flip( $schema->filterFields ),
                 'searchMap'    => array_flip( $schema->searchFields ),
                 'sortMap'      => array_flip( $schema->sortFields ),
+                'notNullMap'   => array_flip( $schema->notNullFields ),
+                'requiredMap'  => array_flip( $schema->requiredFields ),
+                'controlsMap'  => $controlsMap,
                 'fieldTypes'   => $schema->fieldTypes,
                 'sqlTypes'     => $schema->sqlTypes,
                 'comments'     => $schema->comments,
                 'defaults'     => $schema->defaults,
                 'fkColumns'    => $fkColumns,
-                'hasRelations' => $schema->hasRelations,
+                'hasRelations' => !empty( $relations ),
                 'relations'    => $relations,
             ];
-
         }
 
-        $this->smarty->assign( [
-            'pageTitle'   => 'Визуализация схемы БД и связей',
-            'mermaidCode' => $this->buildMermaidDiagram( $tables ),
-            'tables'      => $tables,
-            'totalTables' => count( $tables ),
-            'synced'      => isset( $_GET['synced'] ),
-        ] );
+        $this->app->renderSmarty( 'dev/schema_map', [
+            'pageTitle'       => 'Визуализация схемы БД и связей',
 
-        $this->smarty->display( 'dev/schema_map.tpl.html' );
+            'mermaidCode'     => $this->buildMermaidDiagram( $schemas, $this->relationManager->all() ),
+
+            'tables'          => $tables,
+            'totalTables'     => count( $tables ),
+            'controlsCatalog' => $controlsCatalog,
+            'synced'          => isset( $_GET['synced'] ),
+        ] );
     }
+
+    public function update(): void
+    {
+        $post      = $this->app->request()->data->getData();
+        $tableName = trim( (string) ( $post['table'] ?? $post['table_name'] ?? '' ) );
+
+        if ( $tableName === '' || !$this->schemaManager->has( $tableName ) ) {
+            $this->respondJsonOrRedirect( ['success' => false, 'message' => 'Таблица не найдена'], 404 );
+
+            return;
+        }
+
+        $displayed = is_array( $post['displayed_fields'] ?? null ) ? $post['displayed_fields'] : [];
+        $filter    = is_array( $post['filter_fields'] ?? null ) ? $post['filter_fields'] : [];
+        $search    = is_array( $post['search_fields'] ?? null ) ? $post['search_fields'] : [];
+        $sort      = is_array( $post['sort_fields'] ?? null ) ? $post['sort_fields'] : [];
+        $required  = is_array( $post['required_fields'] ?? null ) ? $post['required_fields'] : [];
+        $controls  = is_array( $post['controls'] ?? null ) ? $post['controls'] : [];
+
+        try {
+            $this->schemaManager->updateFieldSettings(
+                tableName: $tableName,
+                displayedFields: $displayed,
+                filterFields: $filter,
+                searchFields: $search,
+                sortFields: $sort,
+                requiredFields: $required
+            );
+
+            $catalog = $this->controlsManager->getCatalog();
+            foreach ( $controls as $fieldName => $controlType ) {
+                $controlType = (string) $controlType;
+                if ( isset( $catalog[$controlType] ) ) {
+                    $this->controlsManager->setControlType( $tableName, (string) $fieldName, $controlType );
+                }
+            }
+
+            $this->respondJsonOrRedirect( [
+                'success' => true,
+                'message' => "Настройки таблицы «{$tableName}» сохранены",
+            ] );
+        } catch ( Throwable $e ) {
+            $this->respondJsonOrRedirect( ['success' => false, 'message' => $e->getMessage()], 500 );
+        }
+    }
+
     public function diagram(): void
     {
         $schemas = $this->schemaManager->all();
@@ -98,22 +143,63 @@ class SchemaVisualizerController
             ];
 
         }
-
-        $this->smarty->assign( [
+        $this->app->renderSmarty( 'dev/schema_diagram', [
             'pageTitle'   => 'Визуализация схемы БД и связей',
-            'mermaidCode' => $this->buildMermaidDiagram( $tables ),
+            'mermaidCode' => $this->buildMermaidDiagram( $schemas, $this->relationManager->all() ),
             'tables'      => $tables,
             'totalTables' => count( $tables ),
-            'synced'      => isset( $_GET['synced'] ),
         ] );
 
-        $this->smarty->display( 'dev/schema_diagram.tpl.html' );
     }
 
-    public function clearSchemasCache(): void
+    /**
+     * POST /dev/schema-map/save (AJAX + обычный POST)
+     */
+    public function save(): void
     {
-        $this->schemaManager->clearCache();
-        Flight::redirect( '/dev/schema-map?cleared=1' );
+        $post      = $this->app->request()->data->getData();
+        $tableName = trim( (string) ( $post['table_name'] ?? '' ) );
+
+        if ( $tableName === '' || !$this->schemaManager->has( $tableName ) ) {
+            $this->respondJsonOrRedirect( ['success' => false, 'message' => 'Таблица не найдена'], 404 );
+
+            return;
+        }
+
+        $displayed = is_array( $post['displayed'] ?? null ) ? $post['displayed'] : [];
+        $filter    = is_array( $post['filter'] ?? null ) ? $post['filter'] : [];
+        $search    = is_array( $post['search'] ?? null ) ? $post['search'] : [];
+        $sort      = is_array( $post['sort'] ?? null ) ? $post['sort'] : [];
+        $required  = is_array( $post['required'] ?? null ) ? $post['required'] : [];
+        $controls  = is_array( $post['controls'] ?? null ) ? $post['controls'] : [];
+
+        try {
+            // 1. Обновляем галочки полей (включая required)
+            $this->schemaManager->updateFieldSettings(
+                tableName: $tableName,
+                displayedFields: $displayed,
+                filterFields: $filter,
+                searchFields: $search,
+                sortFields: $sort,
+                requiredFields: $required
+            );
+
+            // 2. Сохраняем выбранные типы контролов в ControlsManager
+            $catalog = $this->controlsManager->getCatalog();
+            foreach ( $controls as $fieldName => $controlType ) {
+                $controlType = (string) $controlType;
+                if ( isset( $catalog[$controlType] ) ) {
+                    $this->controlsManager->setControlType( $tableName, (string) $fieldName, $controlType );
+                }
+            }
+
+            $this->respondJsonOrRedirect( [
+                'success' => true,
+                'message' => "Настройки таблицы «{$tableName}» сохранены",
+            ] );
+        } catch ( Throwable $e ) {
+            $this->respondJsonOrRedirect( ['success' => false, 'message' => $e->getMessage()], 500 );
+        }
     }
 
     /**
@@ -122,175 +208,92 @@ class SchemaVisualizerController
     public function sync(): void
     {
         $this->schemaManager->syncAllTables( forceRefresh: true, preserveCustom: true );
-        Flight::redirect( '/dev/schema-map?synced=1' );
+        $this->controlsManager->syncAll( preserveCustom: true );
+        $this->addFlash( 'success', 'Схемы, связи и контролы пересинхронизированы из БД.' );
+        $this->app->redirect( '/dev/schema-map?synced=1' );
     }
 
     /**
-     * Генерирует синтаксис ER-диаграммы для Mermaid.js
-     *
-     * @param array<string, array<string, mixed>> $tables
+     * POST /dev/schema-map/clear-cache (ваш исходный метод очистки кэша)
      */
-    private function buildMermaidDiagram( array $tables ): string
+    public function clearSchemasCache(): void
     {
+        $this->schemaManager->clearCache();
+        $this->controlsManager->resetAll();
+        $this->schemaManager->syncAllTables( forceRefresh: true, preserveCustom: false );
+        $this->addFlash( 'warning', 'Кэш схем и контролов полностью сброшен и пересобран.' );
+        $this->app->redirect( '/dev/schema-map' );
+    }
+
+    /**
+     * POST /dev/schema-map/reset-controls (сброс контролов одной таблицы)
+     */
+    public function resetControls(): void
+    {
+        $post      = $this->app->request()->data->getData();
+        $tableName = trim( (string) ( $post['table_name'] ?? '' ) );
+
+        if ( $tableName !== '' && $this->schemaManager->has( $tableName ) ) {
+            $this->controlsManager->resetTable( $tableName );
+            $this->respondJsonOrRedirect( [
+                'success' => true,
+                'message' => "Контролы для «{$tableName}» сброшены к автоопределению",
+            ] );
+
+            return;
+        }
+
+        $this->respondJsonOrRedirect( ['success' => false, 'message' => 'Таблица не указана'], 400 );
+    }
+
+    /**
+     * Ваш генератор ER-диаграммы Mermaid
+     */
+    private function buildMermaidDiagram(
+        array $schemas,
+        array $relations
+    ): string {
         $lines = ['erDiagram'];
 
-        // 1. Сущности и колонки
-        foreach ( $tables as $tableName => $table ) {
+        foreach ( $schemas as $tableName => $schema ) {
             $lines[] = "    {$tableName} {";
-
-            foreach ( $table['fields'] as $field ) {
-                $phpType = $table['fieldTypes'][$field] ?? 'mixed';
-                $marker  = '';
-
-                if ( $field === $table['primaryKey'] ) {
-                    $marker = ' PK';
-                } elseif ( isset( $table['fkColumns'][$field] ) ) {
-                    $marker = ' FK';
-                }
-
-                $lines[] = "        {$phpType} {$field}{$marker}";
+            foreach ( $schema->fields as $field ) {
+                $type    = preg_replace( '/[^a-zA-Z0-9_]/', '_', $schema->fieldTypes[$field] ?? 'string' );
+                $pk      = ( $field === $schema->primaryKey ) ? ' PK' : '';
+                $lines[] = "        {$type} {$field}{$pk}";
             }
-
             $lines[] = '    }';
         }
 
-        // 2. Связи (только belongsTo, чтобы линии не дублировались с hasMany)
-        foreach ( $tables as $childTable => $table ) {
-            foreach ( $table['relations'] as $relName => $rel ) {
-                if ( ( $rel['type'] ?? '' ) !== 'belongsTo' ) {
-                    continue;
+        foreach ( $relations as $srcTable => $tableRels ) {
+            foreach ( $tableRels as $rel ) {
+                if ( ( $rel['type'] ?? '' ) === 'belongsTo' ) {
+                    $dstTable = $rel['table'];
+                    $fk       = $rel['foreign_key'];
+                    $lines[]  = "    {$dstTable} ||--o{ {$srcTable} : \"{$fk}\"";
                 }
-
-                $parentTable = $rel['table'] ?? '';
-                if ( !isset( $tables[$parentTable] ) ) {
-                    continue;
-                }
-
-                $fk        = $rel['foreign_key'] ?? '';
-                $source    = $rel['source'] ?? 'foreign_key';
-                $connector = ( $source === 'foreign_key' ) ? '||--o{' : '||..o{';
-
-                $lines[] = "    {$parentTable} {$connector} {$childTable} : \"{$relName} ({$fk})\"";
             }
         }
 
         return implode( "\n", $lines );
     }
 
-    /**
-     * POST /dev/schema-map/update
-     */
-    public function update_OLD(): void
-    {
-        $tableName = (string) ( $_POST['table'] ?? '' );
-
-        if ( $tableName !== '' && $this->schemaManager->has( $tableName ) ) {
-            $this->schemaManager->updateFieldSettings(
-                tableName: $tableName,
-                displayedFields: (array) ( $_POST['displayed_fields'] ?? [] ),
-                filterFields: (array) ( $_POST['filter_fields'] ?? [] ),
-                searchFields: (array) ( $_POST['search_fields'] ?? [] ),
-                sortFields: (array) ( $_POST['sort_fields'] ?? [] ),
-            );
-        }
-
-        Flight::redirect( '/dev/schema-map?synced=1' );
-    }
-
-/**
- * POST /dev/schema-map/update
- */
-    public function update(): void
-    {
-        $tableName = (string) ( $_POST['table'] ?? '' );
-        $isAjax    = ( ( $_SERVER['HTTP_X_REQUESTED_WITH'] ?? '' ) === 'XMLHttpRequest' )
+    private function respondJsonOrRedirect(
+        array $payload,
+        int   $status = 200
+    ): void {
+        $isAjax = $this->app->request()->ajax
         || str_contains( $_SERVER['HTTP_ACCEPT'] ?? '', 'application/json' );
 
-        if ( $tableName === '' || !$this->schemaManager->has( $tableName ) ) {
-            if ( $isAjax ) {
-                Flight::json( ['success' => false, 'message' => 'Таблица не найдена'], 404 );
-
-                return;
-            }
-            Flight::redirect( '/dev/schema-map' );
+        if ( $isAjax ) {
+            $this->app->json( $payload, $status );
 
             return;
         }
 
-        try {
-            $this->schemaManager->updateFieldSettings(
-                tableName: $tableName,
-                displayedFields: (array) ( $_POST['displayed_fields'] ?? [] ),
-                filterFields: (array) ( $_POST['filter_fields'] ?? [] ),
-                searchFields: (array) ( $_POST['search_fields'] ?? [] ),
-                sortFields: (array) ( $_POST['sort_fields'] ?? [] ),
-            );
-
-            if ( $isAjax ) {
-                Flight::json( [
-                    'success' => true,
-                    'table'   => $tableName,
-                    'message' => 'Настройки сохранены',
-                ] );
-
-                return;
-            }
-
-            Flight::redirect( '/dev/schema-map?synced=1' );
-        } catch ( \Throwable $e ) {
-            if ( $isAjax ) {
-                Flight::json( ['success' => false, 'message' => $e->getMessage()], 500 );
-
-                return;
-            }
-            throw $e;
+        if ( !empty( $payload['message'] ) ) {
+            $this->addFlash( $payload['success'] ? 'success' : 'danger', $payload['message'] );
         }
+        $this->app->redirect( '/dev/schema-map' );
     }
-
-    /**
-     * POST /dev/schema-map/sync-table
-     */
-    public function syncTable(): void
-    {
-        $tableName = (string) ( $_POST['table'] ?? '' );
-        $isAjax    = ( ( $_SERVER['HTTP_X_REQUESTED_WITH'] ?? '' ) === 'XMLHttpRequest' )
-        || str_contains( $_SERVER['HTTP_ACCEPT'] ?? '', 'application/json' );
-
-        if ( $tableName === '' || !$this->schemaManager->has( $tableName ) ) {
-            if ( $isAjax ) {
-                Flight::json( ['success' => false, 'message' => 'Таблица не найдена'], 404 );
-
-                return;
-            }
-            Flight::redirect( '/dev/schema-map' );
-
-            return;
-        }
-
-        try {
-            // Обновляем связи и структуру конкретной таблицы с сохранением ручных настроек
-            $this->relationManager->syncAll( preserveCustom: true );
-            $this->schemaManager->syncTable( $tableName, preserveCustom: true );
-
-            if ( $isAjax ) {
-                Flight::json( [
-                    'success' => true,
-                    'table'   => $tableName,
-                    'message' => "Таблица {$tableName} синхронизирована",
-                ] );
-
-                return;
-            }
-
-            Flight::redirect( '/dev/schema-map?synced=1' );
-        } catch ( \Throwable $e ) {
-            if ( $isAjax ) {
-                Flight::json( ['success' => false, 'message' => $e->getMessage()], 500 );
-
-                return;
-            }
-            throw $e;
-        }
-    }
-
 }

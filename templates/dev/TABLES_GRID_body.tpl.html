@@ -1,64 +1,100 @@
+{assign var="tblName" value=$table.name}
+{assign var="notNullList" value=$table.not_null_fields|default:[]}
+{assign var="requiredList" value=$table.required_fields|default:[]}
+
 {foreach $table.fields as $field}
-  <tr class="">
+    {assign var="fieldComment" value=$table.comments[$field]|default:''}
+    {assign var="fieldDefault" value=$table.defaults[$field]|default:null}
+    {assign var="isDbNotNull" value=isset($table.notNullMap[$field])}
+    {assign var="isRequired" value=isset($table.requiredMap[$field])}
+    {assign var="currentCtrl" value=$table.controlsMap[$field]|default:'input_text'}
 
-    <td class="ps-3 py-1">
-        {assign var="fieldComment" value=$table.comments[$field]|default:''}
-        {assign var="fieldDefault" value=$table.defaults[$field]|default:null}
+    <tr>
+        {* 1. Имя поля, бейджи PK/FK/ID, комментарий и default *}
+        <td class="ps-3 py-1">
+            <div class="d-flex align-items-center flex-wrap gap-1">
+                <span {if $fieldComment !== '' || $fieldDefault !== null}
+                          title="{if $fieldComment !== ''}{$fieldComment|escape}{/if}{if $fieldComment !== '' && $fieldDefault !== null} | {/if}{if $fieldDefault !== null}Default: {$fieldDefault|escape}{/if}"
+                          style="cursor: help;"
+                      {/if}>
+                    {$field|escape}
+                </span>
 
-        <div class="d-flex align-items-center flex-wrap gap-1">
-            <span {if $fieldComment !== '' || $fieldDefault !== null}
-                      title="{if $fieldComment !== ''}{$fieldComment|escape}{/if}{if $fieldComment !== '' && $fieldDefault !== null} | {/if}{if $fieldDefault !== null}Default: {$fieldDefault|escape}{/if}"
-                      style="cursor: help;"
-                  {/if}>
-                {$field|escape}
-            </span>
-
-            {if $field === $table.primaryKey}
-                <span class="badge text-bg-danger" title="Primary Key">PK</span>
-            {/if}
-            {if isset($table.fkColumns[$field])}
-                {if $table.fkColumns[$field] === 'foreign_key'}
-                    <span class="badge text-bg-primary" title="Строгий FOREIGN KEY">FK</span>
-                {else}
-                    <span class="badge text-bg-info" title="Неявная связь *_id">ID</span>
+                {if $field === $table.primaryKey}
+                    <span class="badge text-bg-danger" title="Primary Key">PK</span>
                 {/if}
-            {/if}
-        </div>
 
-        {if $fieldComment !== '' || $fieldDefault !== null}
-            <div class="text-body-secondary font-sans-serif" style="font-size: 0.72rem; line-height: 1.25;">
-                {if $fieldComment !== ''}
-                    <span>{$fieldComment|escape}</span>
-                {/if}
-                {if $fieldDefault !== null}
-                    <span class="badge text-bg-light border text-body-secondary font-monospace ms-1" style="font-size: 0.65rem;">
-                        def: {if $fieldDefault === ''}''{else}{$fieldDefault|escape}{/if}
-                    </span>
+                {if isset($table.fkColumns[$field])}
+                    {if $table.fkColumns[$field] === 'foreign_key'}
+                        <span class="badge text-bg-primary" title="Строгий FOREIGN KEY">FK</span>
+                    {else}
+                        <span class="badge text-bg-info" title="Неявная связь *_id">ID</span>
+                    {/if}
                 {/if}
             </div>
-        {/if}
-    </td>
 
+            {if $fieldComment !== '' || $fieldDefault !== null}
+                <div class="text-body-secondary font-sans-serif" style="font-size: 0.72rem; line-height: 1.25;">
+                    {if $fieldComment !== ''}
+                        <span>{$fieldComment|escape}</span>
+                    {/if}
+                    {if $fieldDefault !== null}
+                        <span class="badge text-bg-light border text-body-secondary font-monospace ms-1" style="font-size: 0.65rem;">
+                            def: {if $fieldDefault === ''}''{else}{$fieldDefault|escape}{/if}
+                        </span>
+                    {/if}
+                </div>
+            {/if}
+        </td>
 
-    <td class="py-1 user-select-none  text-end text-nowrap">
-        <span class="fw-semibold text-body">{$table.fieldTypes[$field]|default:'mixed'|escape}</span>
-        <span class="text-body-secondary">({$table.sqlTypes[$field]|default:''|escape})</span>
-    </td>
+        {* 2. Тип колонки (PHP / SQL) *}
+        <td class="py-1 user-select-none text-end text-nowrap">
+            <span class="fw-semibold text-body">{$table.fieldTypes[$field]|default:'mixed'|escape}</span>
+            <span class="text-body-secondary">({$table.sqlTypes[$field]|default:''|escape})</span>
+        </td>
 
-    <td class="py-1 user-select-none  text-center">
-        <input class="form-check-input m-0" type="checkbox" name="displayed_fields[]" data-col-item="displayed" value="{$field|escape}"{if isset($table.displayedMap[$field])} checked{/if}>
-    </td>
+        {* 3. Показ (displayed_fields) *}
+        <td class="py-1 user-select-none text-center">
+            <input class="form-check-input m-0" type="checkbox" name="displayed_fields[]" data-col-item="displayed" value="{$field|escape}"{if isset($table.displayedMap[$field])} checked{/if}>
+        </td>
 
-    <td class="py-1 user-select-none  text-center">
-    <input class="form-check-input m-0" type="checkbox" name="filter_fields[]" data-col-item="filter" value="{$field|escape}"{if isset($table.filterMap[$field])} checked{/if}>
-    </td>
+        {* 4. Фильтр (filter_fields) *}
+        <td class="py-1 user-select-none text-center">
+            <input class="form-check-input m-0" type="checkbox" name="filter_fields[]" data-col-item="filter" value="{$field|escape}"{if isset($table.filterMap[$field])} checked{/if}>
+        </td>
 
-    <td class="py-1 user-select-none  text-center">
-    <input class="form-check-input m-0" type="checkbox" name="search_fields[]" data-col-item="search" value="{$field|escape}"{if isset($table.searchMap[$field])} checked{/if}>
-    </td>
+        {* 5. Поиск (search_fields) *}
+        <td class="py-1 user-select-none text-center">
+            <input class="form-check-input m-0" type="checkbox" name="search_fields[]" data-col-item="search" value="{$field|escape}"{if isset($table.searchMap[$field])} checked{/if}>
+        </td>
 
-    <td class="py-1 user-select-none pe-3 text-center">
-    <input class="form-check-input m-0" type="checkbox" name="sort_fields[]" data-col-item="sort" value="{$field|escape}"{if isset($table.sortMap[$field])} checked{/if}>
-    </td>
-  </tr>
+        {* 6. Сортировка (sort_fields) *}
+        <td class="py-1 user-select-none text-center">
+            <input class="form-check-input m-0" type="checkbox" name="sort_fields[]" data-col-item="sort" value="{$field|escape}"{if isset($table.sortMap[$field])} checked{/if}>
+        </td>
+
+        {* 7. Обязательное поле (required_fields) *}
+        <td class="py-1 user-select-none text-center">
+            {if $isDbNotNull}
+                <input type="hidden" name="required_fields[]" value="{$field|escape}">
+                <input class="form-check-input m-0" type="checkbox" checked disabled title="Обязательно на уровне БД (NOT NULL)">
+            {else}
+                <input class="form-check-input m-0" type="checkbox" name="required_fields[]" data-col-item="required" value="{$field|escape}"{if $isRequired} checked{/if}>
+            {/if}
+        </td>
+
+        {* 8. Выбор типа контрола (SmartyControl) *}
+        <td class="pe-3 py-1">
+            <select name="controls[{$field|escape}]" class="form-select form-select-sm font-monospace py-0 px-2" style="font-size: 0.72rem;">
+                {foreach $controlsCatalog as $ctrlKey => $ctrlMeta}
+                    <option value="{$ctrlKey|escape}"
+                            title="{$ctrlMeta.description|escape}"
+                            {if $currentCtrl === $ctrlKey}selected{/if}>
+                        {$ctrlMeta.label|escape}
+                    </option>
+                {/foreach}
+            </select>
+        </td>
+    </tr>
 {/foreach}
+

@@ -16,6 +16,7 @@
 
 use App\Utils\Config;
 use App\Utils\DatabaseFactory;
+use App\Utils\Schema\ControlsManager;
 use App\Utils\Schema\RelationManager;
 use App\Utils\Schema\SchemaManager;
 use App\Utils\SmartyCustomExtension;
@@ -211,6 +212,15 @@ $container->singleton( SchemaManager::class, function ( Container $c ) use ( $al
         autoSync: true,
     );
 } );
+
+$container->singleton( ControlsManager::class, function ( Container $c ): ControlsManager {
+    return new ControlsManager(
+        schemaManager: $c->get( SchemaManager::class ),
+        relationManager: $c->get( RelationManager::class ),
+        smarty: $c->get( Smarty::class ),
+    );
+} );
+
 $container->set( Route::class, function () use ( $app ) {
     return $app->router()->route( $app->request() );
 } );

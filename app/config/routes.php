@@ -24,6 +24,7 @@ $router->get( '/dev/relations', [RelationVisualizerController::class, 'index'] )
 $router->post( '/dev/relations/save', [RelationVisualizerController::class, 'save'] );
 $router->post( '/dev/relations/delete', [RelationVisualizerController::class, 'delete'] );
 $router->post( '/dev/relations/sync', [RelationVisualizerController::class, 'sync'] );
+$router->post( '/dev/schema-map/reset-controls', [SchemaVisualizerController::class, 'resetControls'] );
 
 ##### // 1. Страница визуализации (можно ограничить только для dev-окружения)
 ##### Flight::route( 'GET /dev/schema-map', function () use ( $container ) {

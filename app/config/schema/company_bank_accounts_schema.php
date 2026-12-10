@@ -54,6 +54,18 @@ return array (
   array (
     0 => 'id',
   ),
+  'required_fields' => 
+  array (
+    0 => 'iban',
+    1 => 'bic',
+    2 => 'bank_name',
+  ),
+  'not_null_fields' => 
+  array (
+    0 => 'iban',
+    1 => 'bic',
+    2 => 'bank_name',
+  ),
   'field_types' => 
   array (
     'id' => 'int',

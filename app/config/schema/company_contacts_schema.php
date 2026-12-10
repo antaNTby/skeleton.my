@@ -53,6 +53,14 @@ return array (
   array (
     0 => 'id',
   ),
+  'required_fields' => 
+  array (
+    0 => 'address_text',
+  ),
+  'not_null_fields' => 
+  array (
+    0 => 'address_text',
+  ),
   'field_types' => 
   array (
     'id' => 'int',

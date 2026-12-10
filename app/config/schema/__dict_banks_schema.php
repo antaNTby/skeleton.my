@@ -50,6 +50,16 @@ return array (
   array (
     0 => 'id',
   ),
+  'required_fields' => 
+  array (
+    0 => 'bank_name',
+    1 => 'bic_code',
+  ),
+  'not_null_fields' => 
+  array (
+    0 => 'bank_name',
+    1 => 'bic_code',
+  ),
   'field_types' => 
   array (
     'id' => 'int',

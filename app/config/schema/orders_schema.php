@@ -48,6 +48,16 @@ return array (
   array (
     0 => 'id',
   ),
+  'required_fields' => 
+  array (
+    0 => 'seller_id',
+    1 => 'buyer_id',
+  ),
+  'not_null_fields' => 
+  array (
+    0 => 'seller_id',
+    1 => 'buyer_id',
+  ),
   'field_types' => 
   array (
     'id' => 'int',

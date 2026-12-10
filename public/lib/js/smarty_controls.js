@@ -203,19 +203,6 @@ export class SmartyControls {
                 });
         }
 
-        static init(root = document) {
-                this.syncIndeterminate(root);
-                this.formatExistingUnp(root);
-
-                if(this.initialized) {
-                        return;
-                }
-                this.initialized = true;
-
-                this.bindSearchSelectEvents();
-                this.bindUnpMaskEvents();
-                this.bindDatetimeEvents();
-        }
 
         static formatExistingUnp(root = document) {
                 const unpInputs = root.querySelectorAll('input[data-type="unp"]');

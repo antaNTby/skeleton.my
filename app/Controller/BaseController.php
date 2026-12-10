@@ -5,6 +5,7 @@ declare ( strict_types = 1 );
 namespace App\Controller;
 
 use App\Model\MySubModel;
+use App\Utils\Schema\ControlsManager;
 use App\Utils\Schema\RelationManager;
 use App\Utils\Schema\SchemaManager;
 use Flight;
@@ -22,6 +23,8 @@ abstract class BaseController
 
     public const PATH = 'MySubs/';
 
+    protected ControlsManager $controlsManager;
+
     public function __construct(
         protected readonly Engine $app,
     ) {
@@ -29,6 +32,7 @@ abstract class BaseController
         $this->db              = $container->get( SimplePdo::class );
         $this->schemaManager   = $container->get( SchemaManager::class );
         $this->relationManager = $container->get( RelationManager::class );
+        $this->controlsManager = $container->get( ControlsManager::class );
         $this->session         = $container->get( Session::class );
     }
 

@@ -42,6 +42,20 @@ return array (
   array (
     0 => 'id',
   ),
+  'required_fields' => 
+  array (
+    0 => 'table_name',
+    1 => 'record_id',
+    2 => 'action',
+    3 => 'created_at',
+  ),
+  'not_null_fields' => 
+  array (
+    0 => 'table_name',
+    1 => 'record_id',
+    2 => 'action',
+    3 => 'created_at',
+  ),
   'field_types' => 
   array (
     'id' => 'int',

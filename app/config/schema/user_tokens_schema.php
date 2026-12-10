@@ -46,6 +46,20 @@ return array (
   array (
     0 => 'id',
   ),
+  'required_fields' => 
+  array (
+    0 => 'user_id',
+    1 => 'token_hash',
+    2 => 'user_agent',
+    3 => 'expires_at',
+  ),
+  'not_null_fields' => 
+  array (
+    0 => 'user_id',
+    1 => 'token_hash',
+    2 => 'user_agent',
+    3 => 'expires_at',
+  ),
   'field_types' => 
   array (
     'id' => 'int',

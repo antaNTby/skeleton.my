@@ -4,9 +4,10 @@ declare ( strict_types = 1 );
 
 namespace App\Controller;
 
+use App\Utils\Schema\ControlsManager;
 use App\Utils\Schema\RelationManager;
 use App\Utils\Schema\SchemaManager;
-use App\Utils\Schema\SmartyControl;
+// use App\Utils\Schema\SmartyControl;
 use flight\database\SimplePdo;
 use flight\Engine;
 use Throwable;
@@ -102,7 +103,7 @@ class MySubModelController extends BaseController
 
         $activeFilters  = is_array( $queryParams['filter'] ?? null ) ? $queryParams['filter'] : [];
         $relationLabels = $subModel->getSelectOptions();
-        $filterControls = SmartyControl::forFilters( $schema, $activeFilters, $relationLabels, $this->relationManager );
+        $filterControls = $this->controlsManager->buildForFilters( $schema, $activeFilters, $relationLabels );
 
         $this->_render( 'control_form', [
             'pageTitle'      => ucfirst( $this->tableName ),
@@ -136,7 +137,7 @@ class MySubModelController extends BaseController
         // Берём только те GET-параметры, которые совпадают с реальными полями таблицы (например, company_id)
         $prefillData = array_intersect_key( $queryParams, array_flip( $subModel->schema()->fields ) );
 
-        $controls = SmartyControl::forTable(
+        $controls = $this->controlsManager->buildForTable(
             tableName: $this->tableName,
             rowData: $prefillData,
             selectOptions: $selectOptions,
@@ -190,7 +191,7 @@ class MySubModelController extends BaseController
             $this->app->redirect( $backUrl );
         } catch ( Throwable $e ) {
             $selectOptions = $subModel->getSelectOptions();
-            $controls      = SmartyControl::forTable(
+            $controls      = $this->controlsManager->buildForTable(
                 tableName: $this->tableName,
                 rowData: $postData,
                 selectOptions: $selectOptions,
@@ -235,7 +236,7 @@ class MySubModelController extends BaseController
         }
 
         $selectOptions = $subModel->getSelectOptions();
-        $controls      = SmartyControl::forTable(
+        $controls      = $this->controlsManager->buildForTable(
             tableName: $this->tableName,
             rowData: $record,
             selectOptions: $selectOptions,
@@ -296,7 +297,7 @@ class MySubModelController extends BaseController
             $this->app->redirect( $backUrl );
         } catch ( Throwable $e ) {
             $selectOptions = $subModel->getSelectOptions();
-            $controls      = SmartyControl::forTable(
+            $controls      = $this->controlsManager->buildForTable(
                 tableName: $this->tableName,
                 rowData: array_merge( $record->getData(), $postData ),
                 selectOptions: $selectOptions,

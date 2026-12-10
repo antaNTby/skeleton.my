@@ -38,6 +38,14 @@ return array (
   array (
     0 => 'id',
   ),
+  'required_fields' => 
+  array (
+    0 => 'opf_type',
+  ),
+  'not_null_fields' => 
+  array (
+    0 => 'opf_type',
+  ),
   'field_types' => 
   array (
     'id' => 'int',

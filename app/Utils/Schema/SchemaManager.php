@@ -102,33 +102,40 @@ class SchemaManager
             throw new RuntimeException( "Table '{$tableName}' not found or has no columns." );
         }
 
-        $fields     = [];
-        $fieldTypes = [];
-        $sqlTypes   = [];
-        $comments   = [];
-        $defaults   = [];
-        $detectedPk = $primaryKey;
+        $fields          = [];
+        $fieldTypes      = [];
+        $sqlTypes        = [];
+        $comments        = [];
+        $defaults        = [];
+        $dbNotNullFields = [];
+        $detectedPk      = $primaryKey;
 
         foreach ( $columns as $column ) {
             $fieldName = (string) $column['Field'];
             $typeRaw   = (string) $column['Type'];
+            $isPri     = ( $column['Key'] ?? '' ) === 'PRI';
+            $isAutoInc = str_contains( strtolower( (string) ( $column['Extra'] ?? '' ) ), 'auto_increment' );
 
-            if ( ( $column['Key'] ?? '' ) === 'PRI' ) {
+            if ( $isPri ) {
                 $detectedPk = $fieldName;
             }
 
             $fields[]               = $fieldName;
             $sqlTypes[$fieldName]   = $typeRaw;
             $fieldTypes[$fieldName] = $this->detectPhpType( $typeRaw );
-            // $comments[$fieldName]   = (string) ( $column['Comment'] ?? '' );
 
-// Стало (записываем только если комментарий реально задан в БД):
             $comment = trim( (string) ( $column['Comment'] ?? '' ) );
             if ( $comment !== '' ) {
                 $comments[$fieldName] = $comment;
             }
 
-            $defaults[$fieldName] = $column['Default'] ?? null; // null, если DEFAULT NULL или нет значения по умолчанию
+            $defaultVal           = $column['Default'] ?? null;
+            $defaults[$fieldName] = $defaultVal;
+
+            // Поле обязательно в форме, если NOT NULL, нет DEFAULT и не auto_increment
+            if ( ( $column['Null'] ?? 'YES' ) === 'NO' && $defaultVal === null && !$isAutoInc && !$isPri ) {
+                $dbNotNullFields[] = $fieldName;
+            }
         }
 
         // Если схема уже была на диске — сохраняем ручные галочки из визуализатора
@@ -137,8 +144,13 @@ class SchemaManager
             $filterFields    = $this->filterExistingFields( $existingSchema->filterFields, $fields );
             $searchFields    = $this->filterExistingFields( $existingSchema->searchFields, $fields );
             $sortFields      = $this->filterExistingFields( $existingSchema->sortFields, $fields );
+
+            // Сохраняем ручные requiredFields + гарантируем наличие всех жёстких NOT NULL из БД
+            $customRequired = $this->filterExistingFields( $existingSchema->requiredFields, $fields );
+            $requiredFields = array_values( array_unique( array_merge( $dbNotNullFields, $customRequired ) ) );
         } else {
             // Первичное заполнение по правилам:
+            $requiredFields = $dbNotNullFields;
             // 1. displayedFields — все поля
             $displayedFields = $fields;
 
@@ -178,6 +190,8 @@ class SchemaManager
             filterFields: $filterFields,
             searchFields: $searchFields,
             sortFields: $sortFields,
+            requiredFields: $requiredFields,
+            notNullFields: $dbNotNullFields,
             fieldTypes: $fieldTypes,
             sqlTypes: $sqlTypes,
             comments: $comments,
@@ -401,55 +415,6 @@ class SchemaManager
         }
     }
 
-    public function getType(): string
-    {
-        return $this->type;
-    }
-##########RELATIONS
-
-    /**
-     * Автоматически извлекает связи belongsTo из внешних ключей MySQL
-     *
-     * @return array<string, array<string, string>>
-     */
-    private function detectDbRelations( string $tableName ): array
-    {
-        $sql = '
-        SELECT
-            COLUMN_NAME AS foreign_key,
-            REFERENCED_TABLE_NAME AS ref_table,
-            REFERENCED_COLUMN_NAME AS owner_key
-        FROM information_schema.KEY_COLUMN_USAGE
-        WHERE TABLE_SCHEMA = DATABASE()
-          AND TABLE_NAME = ?
-          AND REFERENCED_TABLE_NAME IS NOT NULL
-    ';
-
-        $rows      = $this->db->fetchAll( $sql, [$tableName] );
-        $relations = [];
-
-        foreach ( $rows as $row ) {
-            $fk       = (string) $row['foreign_key'];
-            $refTable = (string) $row['ref_table'];
-            $ownerKey = (string) $row['owner_key'];
-
-            // Генерируем имя связи из foreign_key (например, 'company_id' -> 'company')
-            $relationName = str_ends_with( $fk, '_id' )
-            ? substr( $fk, 0, -3 )
-            : $refTable;
-
-            $relations[$relationName] = [
-                'type'          => 'belongsTo',
-                'table'         => $refTable,
-                'foreign_key'   => $fk,
-                'owner_key'     => $ownerKey,
-                'display_field' => 'name', // значение по умолчанию для выпадающих списков
-            ];
-        }
-
-        return $relations;
-    }
-
 /**
  * Обновить пользовательские настройки полей (displayed, filter, search, sort) и сохранить в кэш
  */
@@ -458,7 +423,8 @@ class SchemaManager
         array  $displayedFields,
         array  $filterFields,
         array  $searchFields,
-        array  $sortFields
+        array  $sortFields,
+        ?array $requiredFields = null
     ): TableSchema {
         $schema = $this->get( $tableName );
 
@@ -467,7 +433,11 @@ class SchemaManager
         $schema->filterFields    = $this->filterExistingFields( $filterFields, $schema->fields );
         $schema->searchFields    = $this->filterExistingFields( $searchFields, $schema->fields );
         $schema->sortFields      = $this->filterExistingFields( $sortFields, $schema->fields );
-
+        if ( $requiredFields !== null ) {
+            $customReq = $this->filterExistingFields( $requiredFields, $schema->fields );
+            // Жёсткие NOT NULL колонки БД всегда остаются обязательными
+            $schema->requiredFields = array_values( array_unique( array_merge( $schema->notNullFields, $customReq ) ) );
+        }
         $this->saveToCache( $schema );
         $this->schemas[$tableName] = $schema;
 

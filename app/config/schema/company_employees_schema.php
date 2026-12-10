@@ -59,6 +59,16 @@ return array (
   array (
     0 => 'id',
   ),
+  'required_fields' => 
+  array (
+    0 => 'name_nom',
+    1 => 'name_gen',
+  ),
+  'not_null_fields' => 
+  array (
+    0 => 'name_nom',
+    1 => 'name_gen',
+  ),
   'field_types' => 
   array (
     'id' => 'int',

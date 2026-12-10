@@ -62,6 +62,22 @@ return array (
   array (
     0 => 'id',
   ),
+  'required_fields' => 
+  array (
+    0 => 'number',
+    1 => 'order_id',
+    2 => 'seller_id',
+    3 => 'buyer_id',
+    4 => 'amount',
+  ),
+  'not_null_fields' => 
+  array (
+    0 => 'number',
+    1 => 'order_id',
+    2 => 'seller_id',
+    3 => 'buyer_id',
+    4 => 'amount',
+  ),
   'field_types' => 
   array (
     'id' => 'int',

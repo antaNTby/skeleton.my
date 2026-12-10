@@ -51,6 +51,20 @@ return array (
   array (
     0 => 'id',
   ),
+  'required_fields' => 
+  array (
+    0 => 'username',
+    1 => 'email',
+    2 => 'password_hash',
+    3 => 'password_raw',
+  ),
+  'not_null_fields' => 
+  array (
+    0 => 'username',
+    1 => 'email',
+    2 => 'password_hash',
+    3 => 'password_raw',
+  ),
   'field_types' => 
   array (
     'id' => 'int',

@@ -3,7 +3,7 @@
 return array (
   '__dict_opf' => 
   array (
-    'companies' => 
+    'companies_as_opf' => 
     array (
       'type' => 'hasMany',
       'source' => 'foreign_key',
@@ -21,7 +21,7 @@ return array (
       'table' => '__dict_opf',
       'foreign_key' => 'opf_id',
       'owner_key' => 'id',
-      'display_field' => 'full_name',
+      'display_field' => 'short_name',
     ),
     'bank_accounts' => 
     array (
@@ -47,7 +47,7 @@ return array (
       'foreign_key' => 'company_id',
       'owner_key' => 'id',
     ),
-    'invoiceBuyer' => 
+    'invoices_as_buyer' => 
     array (
       'type' => 'hasMany',
       'source' => 'foreign_key',
@@ -55,7 +55,7 @@ return array (
       'foreign_key' => 'buyer_id',
       'owner_key' => 'id',
     ),
-    'invoiceSeller' => 
+    'invoices_as_seller' => 
     array (
       'type' => 'hasMany',
       'source' => 'foreign_key',
@@ -63,7 +63,7 @@ return array (
       'foreign_key' => 'seller_id',
       'owner_key' => 'id',
     ),
-    'orderBuyer' => 
+    'orders_as_buyer' => 
     array (
       'type' => 'hasMany',
       'source' => 'foreign_key',
@@ -71,7 +71,7 @@ return array (
       'foreign_key' => 'buyer_id',
       'owner_key' => 'id',
     ),
-    'orderSeller' => 
+    'orders_as_seller' => 
     array (
       'type' => 'hasMany',
       'source' => 'foreign_key',
