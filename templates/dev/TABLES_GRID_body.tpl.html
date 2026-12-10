@@ -18,6 +18,9 @@
                           style="cursor: help;"
                       {/if}>
                     {$field|escape}
+
+
+
                 </span>
 
                 {if $field === $table.primaryKey}
@@ -33,7 +36,7 @@
                 {/if}
             </div>
 
-            {if $fieldComment !== '' || $fieldDefault !== null}
+{*             {if $fieldComment !== '' || $fieldDefault !== null}
                 <div class="text-body-secondary font-sans-serif" style="font-size: 0.72rem; line-height: 1.25;">
                     {if $fieldComment !== ''}
                         <span>{$fieldComment|escape}</span>
@@ -44,37 +47,37 @@
                         </span>
                     {/if}
                 </div>
-            {/if}
+            {/if} *}
         </td>
 
         {* 2. Тип колонки (PHP / SQL) *}
         <td class="py-1 user-select-none text-end text-nowrap">
-            <span class="fw-semibold text-body">{$table.fieldTypes[$field]|default:'mixed'|escape}</span>
-            <span class="text-body-secondary">({$table.sqlTypes[$field]|default:''|escape})</span>
+            {* <span class="fw-semibold text-body">{$table.fieldTypes[$field]|default:'mixed'|escape}</span> *}
+            <span class="small text-body-secondary" title="{$table.fieldTypes[$field]|default:'mixed'|escape}">({$table.sqlTypes[$field]|default:''|escape})</span>
         </td>
 
         {* 3. Показ (displayed_fields) *}
-        <td class="py-1 user-select-none text-center">
+        <td class="py-1 user-select-none text-center border-end border-secondary-subtle">
             <input class="form-check-input m-0" type="checkbox" name="displayed_fields[]" data-col-item="displayed" value="{$field|escape}"{if isset($table.displayedMap[$field])} checked{/if}>
         </td>
 
         {* 4. Фильтр (filter_fields) *}
-        <td class="py-1 user-select-none text-center">
+        <td class="py-1 user-select-none text-center border-end border-secondary-subtle">
             <input class="form-check-input m-0" type="checkbox" name="filter_fields[]" data-col-item="filter" value="{$field|escape}"{if isset($table.filterMap[$field])} checked{/if}>
         </td>
 
         {* 5. Поиск (search_fields) *}
-        <td class="py-1 user-select-none text-center">
+        <td class="py-1 user-select-none text-center border-end border-secondary-subtle">
             <input class="form-check-input m-0" type="checkbox" name="search_fields[]" data-col-item="search" value="{$field|escape}"{if isset($table.searchMap[$field])} checked{/if}>
         </td>
 
         {* 6. Сортировка (sort_fields) *}
-        <td class="py-1 user-select-none text-center">
+        <td class="py-1 user-select-none text-center border-end border-secondary-subtle">
             <input class="form-check-input m-0" type="checkbox" name="sort_fields[]" data-col-item="sort" value="{$field|escape}"{if isset($table.sortMap[$field])} checked{/if}>
         </td>
 
         {* 7. Обязательное поле (required_fields) *}
-        <td class="py-1 user-select-none text-center">
+        <td class="py-1 user-select-none text-center border-end border-secondary-subtle">
             {if $isDbNotNull}
                 <input type="hidden" name="required_fields[]" value="{$field|escape}">
                 <input class="form-check-input m-0" type="checkbox" checked disabled title="Обязательно на уровне БД (NOT NULL)">
