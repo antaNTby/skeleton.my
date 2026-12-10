@@ -27,11 +27,22 @@ class SmartyControl
     /**
      * Рендерит шаблон контрола из templates/smarty_controls/{type}.tpl.html
      */
+
     public function render(): string
     {
         $templatePath = 'smarty_controls/' . $this->type . '.tpl.html';
 
         if ( !$this->smarty->templateExists( $templatePath ) ) {
+            $fallbackPath = 'smarty_controls/errorSmartyControlTemplate.tpl.html';
+            if ( $this->smarty->templateExists( $fallbackPath ) ) {
+                $data = $this->smarty->createData( $this->smarty );
+                $data->assign( 'error_message', "Шаблон контрола не найден: {$templatePath}" );
+                $data->assign( 'control_type', $this->type );
+                $data->assign( $this->config );
+
+                return $this->smarty->fetch( $fallbackPath, $data );
+            }
+
             throw new RuntimeException( "Шаблон контрола не найден: {$templatePath}" );
         }
 

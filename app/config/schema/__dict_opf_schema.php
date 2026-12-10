@@ -37,7 +37,6 @@ return array (
   'sort_fields' => 
   array (
     0 => 'id',
-    1 => 'short_name',
   ),
   'required_fields' => 
   array (

@@ -3,8 +3,8 @@
 return array (
   '__dict_banks' => 
   array (
-    'id' => 'hidden',
-    'bank_name' => 'input_number',
+    'id' => 'badge',
+    'bank_name' => 'textarea',
     'bic_code' => 'input_text',
     'unp' => 'input_unp',
     'address' => 'textarea',
@@ -15,7 +15,7 @@ return array (
   ),
   '__dict_opf' => 
   array (
-    'id' => 'input_text',
+    'id' => 'hidden',
     'short_name' => 'textarea',
     'full_name' => 'textarea',
     'custom_name' => 'textarea',
@@ -25,11 +25,11 @@ return array (
   array (
     'id' => 'hidden',
     'table_name' => 'input_text',
-    'record_id' => 'input_text',
+    'record_id' => 'input_number',
     'action' => 'input_text',
-    'user_id' => 'select',
+    'user_id' => 'select_search',
     'payload' => 'textarea',
-    'created_at' => 'input_text',
+    'created_at' => 'input_datetime',
   ),
   'companies' => 
   array (
@@ -48,10 +48,10 @@ return array (
     'is_actual' => 'switch',
     'note' => 'textarea',
     'admin_note' => 'textarea',
-    'sort_order' => 'input_number',
-    'created_at' => 'datetime',
-    'updated_at' => 'datetime',
-    'deleted_at' => 'datetime',
+    'sort_order' => 'input_text',
+    'created_at' => 'input_datetime',
+    'updated_at' => 'input_datetime',
+    'deleted_at' => 'input_datetime',
   ),
   'company_bank_accounts' => 
   array (
@@ -64,14 +64,14 @@ return array (
     'is_primary' => 'switch',
     'is_active' => 'switch',
     'note' => 'input_text',
-    'created_at' => 'datetime',
-    'updated_at' => 'datetime',
+    'created_at' => 'input_datetime',
+    'updated_at' => 'input_datetime',
   ),
   'company_contacts' => 
   array (
     'id' => 'hidden',
-    'company_id' => 'select_search',
-    'address_type' => 'select_search',
+    'company_id' => 'select',
+    'address_type' => 'select',
     'address_text' => 'textarea',
     'phone' => 'input_text',
     'email' => 'input_email',
@@ -106,23 +106,23 @@ return array (
     'amount' => 'input_number',
     'currency' => 'input_text',
     'payment_terms' => 'input_text',
-    'due_date' => 'input_text',
+    'due_date' => 'input_date',
     'notes' => 'textarea',
     'file_path' => 'textarea',
-    'created_at' => 'input_text',
-    'updated_at' => 'input_text',
+    'created_at' => 'input_datetime',
+    'updated_at' => 'input_datetime',
   ),
   'orders' => 
   array (
     'id' => 'hidden',
-    'seller_id' => 'select',
-    'buyer_id' => 'select',
+    'seller_id' => 'select_search',
+    'buyer_id' => 'select_search',
     'status' => 'select',
     'total_amount' => 'input_number',
     'currency' => 'input_text',
     'description' => 'textarea',
-    'created_at' => 'input_text',
-    'updated_at' => 'input_text',
+    'created_at' => 'input_datetime',
+    'updated_at' => 'input_datetime',
   ),
   'user_tokens' => 
   array (
@@ -130,23 +130,23 @@ return array (
     'user_id' => 'select',
     'token_hash' => 'input_text',
     'user_agent' => 'input_text',
-    'created_ip' => 'datetime',
-    'expires_at' => 'datetime',
-    'created_at' => 'datetime',
-    'last_used_at' => 'datetime',
-    'rotated_at' => 'datetime',
+    'created_ip' => 'input_text',
+    'expires_at' => 'input_datetime',
+    'created_at' => 'input_datetime',
+    'last_used_at' => 'input_datetime',
+    'rotated_at' => 'input_datetime',
   ),
   'users' => 
   array (
     'id' => 'hidden',
-    'username' => 'input_datalist',
+    'username' => 'input_text',
     'email' => 'input_email',
     'password_hash' => 'input_text',
     'password_raw' => 'input_text',
     'is_active' => 'switch',
-    'login_count' => 'input_number',
+    'login_count' => 'input_text',
     'role' => 'select',
-    'created_at' => 'input_text',
-    'last_login' => 'input_text',
+    'created_at' => 'input_datetime',
+    'last_login' => 'input_datetime',
   ),
 );

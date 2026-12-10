@@ -76,22 +76,11 @@ return array (
   'sort_fields' => 
   array (
     0 => 'id',
-    1 => 'opf_id',
-    2 => 'unp',
-    3 => 'okpo',
-    4 => 'status',
-    5 => 'dir_name_gen',
-    6 => 'contact_info',
-    7 => 'is_actual',
-    8 => 'note',
-    9 => 'admin_note',
-    10 => 'sort_order',
-    11 => 'deleted_at',
+    1 => 'sort_order',
   ),
   'required_fields' => 
   array (
     0 => 'unp',
-    1 => 'id',
   ),
   'not_null_fields' => 
   array (

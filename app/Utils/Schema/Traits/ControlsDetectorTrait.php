@@ -16,22 +16,25 @@ trait ControlsDetectorTrait
         TableSchema $schema,
         string      $fieldName
     ): string {
-        $phpType = $schema->fieldTypes[$fieldName] ?? 'string';
-        $sqlType = strtolower( $schema->sqlTypes[$fieldName] ?? '' );
+        $sqlType  = strtolower( trim( $schema->sqlTypes[$fieldName] ?? '' ) );
+        $baseType = preg_replace( '/\(.*$/', '', $sqlType ); // 'varchar(255)' -> 'varchar', 'tinyint(1)' -> 'tinyint'
 
+        // 1. Первичный ключ
         if ( $fieldName === $schema->primaryKey ) {
             return 'hidden';
         }
 
-        // Проверяем связь belongsTo в RelationManager
+        // 2. Внешние ключи (связь belongsTo из RelationManager)
         if ( $this->relationManager->findByForeignKey( $schema->tableName, $fieldName ) !== null ) {
             return 'select';
         }
 
-        if ( str_starts_with( $sqlType, 'enum(' ) ) {
+        // 3. Перечисления ENUM / SET
+        if ( $baseType === 'enum' || $baseType === 'set' ) {
             return 'select';
         }
 
+        // 4. Семантические имена полей (УНП, Email)
         if ( $fieldName === 'unp' || str_ends_with( $fieldName, '_unp' ) ) {
             return 'input_unp';
         }
@@ -40,15 +43,26 @@ trait ControlsDetectorTrait
             return 'input_email';
         }
 
-        return match ( $phpType ) {
-            'bool'     => 'switch',
-            'int', 'float' => 'input_number',
-            'date'     => 'input_date',
-            'datetime' => 'datetime',
-            'json'     => 'textarea',
-            default    =>( str_contains( $sqlType, 'text' ) || $this->extractMaxLength( $sqlType ) > 255 )
+        // 5. Точный подбор по типу колонки MySQL ($sqlType / $baseType)
+        if ( $sqlType === 'tinyint(1)' || $baseType === 'bool' || $baseType === 'boolean' ) {
+            return 'switch';
+        }
+
+        return match ( $baseType ) {
+            'tinyint', 'smallint', 'mediumint', 'int', 'integer', 'bigint',
+            'decimal', 'numeric', 'float', 'double', 'real' => 'input_number',
+
+            'date'  => 'input_date',
+            'datetime', 'timestamp' => 'input_datetime',
+
+            'text', 'tinytext', 'mediumtext', 'longtext',
+            'json', 'blob', 'mediumblob', 'longblob' => 'textarea',
+
+            'varchar', 'char'       => ( $this->extractMaxLength( $sqlType ) > 255 )
             ? 'textarea'
             : 'input_text',
+
+            default => 'input_text',
         };
     }
 

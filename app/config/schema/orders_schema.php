@@ -52,7 +52,6 @@ return array (
   array (
     0 => 'seller_id',
     1 => 'buyer_id',
-    2 => 'status',
   ),
   'not_null_fields' => 
   array (

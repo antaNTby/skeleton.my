@@ -21,7 +21,7 @@ return array (
       'table' => '__dict_opf',
       'foreign_key' => 'opf_id',
       'owner_key' => 'id',
-      'display_field' => 'full_name',
+      'display_field' => 'short_name',
     ),
     'bank_accounts' => 
     array (

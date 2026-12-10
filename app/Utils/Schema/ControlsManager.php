@@ -20,62 +20,72 @@ class ControlsManager
      */
 
     public const AVAILABLE_CONTROLS = [
-        'hidden'         => [
+        'hidden'          => [
             'label'           => 'hidden - скрытое поле',
             'description'     => 'Невидимое поле формы (обычно для первичного ключа id)',
             'supportsOptions' => false,
         ],
-        'input_text'     => [
+        'input_plaintext' => [
+            'label'           => 'input_plaintext -  поле',
+            'description'     => 'Нередактируюмое поле формы (обычно для первичного ключа id)',
+            'supportsOptions' => false,
+        ],
+        'badge'           => [
+            'label'           => 'badge -  поле',
+            'description'     => 'Бэдж со скрытым полем (обычно для первичного ключа id)',
+            'supportsOptions' => false,
+        ],
+        'input_text'      => [
             'label'           => 'input_text - строка текста',
             'description'     => 'Стандартное однострочное текстовое поле',
             'supportsOptions' => false,
         ],
-        'input_datalist' => [
+        'input_datalist'  => [
             'label'           => 'input_datalist - строка со списком значений',
             'description'     => 'Однострочное текстовое поле со списком значений',
             'supportsOptions' => true,
         ],
-        'textarea'       => [
+        'textarea'        => [
             'label'           => 'textarea - многострочный текст',
             'description'     => 'Текстовая область для длинных описаний, примечаний и JSON',
             'supportsOptions' => false,
         ],
-        'input_number'   => [
+        'input_number'    => [
             'label'           => 'input_number - число',
             'description'     => 'Числовое поле для целых чисел и сумм с плавающей точкой',
             'supportsOptions' => false,
         ],
-        'input_email'    => [
+        'input_email'     => [
             'label'           => 'input_email - email',
             'description'     => 'Поле ввода электронной почты с браузерной валидацией',
             'supportsOptions' => false,
         ],
-        'input_unp'      => [
+        'input_unp'       => [
             'label'           => 'input_unp - УНП РБ',
             'description'     => 'Маскированное поле для 9-значного УНП формата 000 000 000',
             'supportsOptions' => false,
         ],
-        'input_date'     => [
+        'input_date'      => [
             'label'           => 'input_date - дата',
             'description'     => 'Выбор календарной даты (YYYY-MM-DD)',
             'supportsOptions' => false,
         ],
-        'datetime'       => [
-            'label'           => 'datetime - дата и время',
+        'input_datetime'  => [
+            'label'           => 'input_datetime - дата и время',
             'description'     => 'Поле выбора даты и времени (datetime-local)',
             'supportsOptions' => false,
         ],
-        'switch'         => [
+        'switch'          => [
             'label'           => 'switch - переключатель',
             'description'     => 'Булевый тумблер Да / Нет (tinyint(1))',
             'supportsOptions' => false,
         ],
-        'select'         => [
+        'select'          => [
             'label'           => 'select - выпадающий список',
             'description'     => 'Классический селект для ENUM и небольших справочников',
             'supportsOptions' => true,
         ],
-        'select_search'  => [
+        'select_search'   => [
             'label'           => 'select_search - список с поиском',
             'description'     => 'Выпадающий список с живым поиском для больших таблиц связей',
             'supportsOptions' => true,
