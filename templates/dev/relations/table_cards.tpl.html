@@ -31,9 +31,9 @@
                                     {if ($rel.source|default:'') === 'foreign_key'}
                                         <span class="badge text-bg-primary" title="Жёсткий FOREIGN KEY в MySQL">FK</span>
                                     {elseif ($rel.source|default:'') === 'implicit_id'}
-                                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle" title="Автосвязь по *_id">ID</span>
+                                        <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle" title="Автосвязь по *_id">ID</span>
                                     {else}
-                                        <span class="badge text-bg-info" title="Добавлена вручную">MANUAL</span>
+                                        <span class="badge text-bg-info border border-primary" title="Добавлена вручную">MANUAL</span>
                                     {/if}
                                 </td>
 

@@ -9,7 +9,7 @@
                     hasMany: {$relName|escape} → {$rel.table|escape}.{$rel.foreign_key|escape}
                 </span>
             {elseif ($rel.source|default:'') === 'implicit_id'}
-                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle text-wrap text-start" title="Неявная связь *_id (display: {$rel.display_field|default:'id'|escape})">
+                <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle text-wrap text-start" title="Неявная связь *_id (display: {$rel.display_field|default:'id'|escape})">
                     belongsTo: {$relName|escape} → {$rel.table|escape} ({$rel.foreign_key|escape})
                 </span>
             {else}
