@@ -14,6 +14,7 @@ use App\Controller\MySubModelController;
 use App\Controller\PostController;
 use App\Controller\RelationVisualizerController;
 use App\Controller\SchemaVisualizerController;
+use App\Controller\SmartyControlController;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
 use App\Utils\Schema\RelationManager;

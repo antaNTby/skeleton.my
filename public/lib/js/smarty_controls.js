@@ -15,6 +15,7 @@ export class SmartyControls {
                 this.bindSearchSelectEvents();
                 this.bindUnpMaskEvents();
                 this.bindDatetimeEvents();
+                this.bindInlineSaveEvents();
         }
 
         /**
@@ -260,6 +261,7 @@ export class SmartyControls {
                 return '';
         }
 
+
         static bindInlineSaveEvents() {
                 // 1. Показываем кнопку подтверждения при изменении любого значения
                 document.addEventListener('input', (e) => this.toggleInlineButton(e.target));
@@ -319,24 +321,19 @@ export class SmartyControls {
                                                 String(val);
                                 });
 
-                                btn.classList.remove('btn-outline-secondary',
-                                        'btn-warning');
+                                btn.classList.remove('btn-outline-primary', 'btn-outline-danger');
                                 btn.classList.add('btn-success');
 
                                 setTimeout(() => {
-                                        btn.disabled = false;
-                                        btn.classList.remove(
-                                                'btn-success');
-                                        btn.classList.add(
-                                                'btn-outline-secondary'
-                                        );
-                                        btn.classList.add('d-none');
-                                }, 900);
+                                    btn.disabled = false;
+                                    btn.classList.remove('btn-success');
+                                    btn.classList.add('btn-outline-primary', 'd-none');
+                                }, 800);
+
                         } catch (err) {
                                 btn.disabled = false;
-                                btn.classList.remove('btn-outline-secondary',
-                                        'btn-warning');
-                                btn.classList.add('btn-danger');
+                                btn.classList.remove('btn-outline-primary');
+                                btn.classList.add('btn-outline-danger');
                                 alert(err.message);
                         }
                 });
@@ -361,8 +358,9 @@ export class SmartyControls {
                 const isChanged = currentVal !== initialVal;
 
                 btn.classList.toggle('d-none', !isChanged);
-                btn.classList.toggle('btn-warning', isChanged);
-                btn.classList.toggle('btn-outline-secondary', !isChanged);
+                btn.classList.remove('btn-success', 'btn-outline-danger');
+                btn.classList.toggle('btn-outline-primary', isChanged);
+
         }
 
         static toggleInlineButton(target) {
@@ -389,8 +387,9 @@ export class SmartyControls {
 
 
                 btn.classList.toggle('d-none', !isChanged);
-                btn.classList.toggle('btn-warning', isChanged);
-                btn.classList.toggle('btn-outline-secondary', !isChanged);
+                btn.classList.remove('btn-success', 'btn-outline-danger');
+                btn.classList.toggle('btn-outline-primary', isChanged);
+
         }
 
 

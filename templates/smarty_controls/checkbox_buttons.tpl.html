@@ -17,7 +17,7 @@
         {/if}
         {assign var="initialJoined" value=implode(',', $selectedList)}
 
-        <div class="{if $useGroup}btn-group btn-group-sm w-100{else}d-flex flex-wrap gap-1{/if}" role="group" aria-label="{$label|default:$fieldName|escape}">
+        <div class="{if $useGroup}btn-group btn-group-sm flex-grow-1{else}d-flex flex-wrap gap-1 flex-grow-1{/if}" role="group" aria-label="{$label|default:$fieldName|escape}">
             {if !isset($disabled) || !$disabled}
                 <input type="hidden" name="{$fieldName|escape}" value="">
             {/if}
