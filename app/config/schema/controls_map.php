@@ -10,7 +10,7 @@ return array (
     'address' => 'textarea',
     'phone_fax' => 'input_text',
     'website' => 'input_text',
-    'is_deprecated' => 'switch',
+    'is_deprecated' => 'checkbox',
     'note' => 'textarea',
   ),
   '__dict_opf' => 

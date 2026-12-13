@@ -36,8 +36,9 @@ trait ControlsStorageTrait
         string $fieldName,
         string $controlType
     ): void {
-        if ( !isset( self::AVAILABLE_CONTROLS[$controlType] ) ) {
-            throw new RuntimeException( "Неизвестный тип контрола: {$controlType}" );
+        $catalog = $this->getCatalog();
+        if ( !isset( $catalog[$controlType] ) ) {
+            throw new RuntimeException( "Неизвестный или отсутствующий на диске тип контрола: {$controlType}" );
         }
 
         $this->ensureLoaded();

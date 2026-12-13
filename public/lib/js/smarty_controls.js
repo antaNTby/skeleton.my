@@ -291,10 +291,20 @@ export class SmartyControls {
                 const btn = wrapper.querySelector('.js-inline-save-btn');
                 if(!btn) return;
 
-                const currentVal = (target.type === 'checkbox') ? (target.checked ? '1' : '0') : String(target.value ?
-                        ? '');
-                const initialVal = String(target.dataset.initialValue ? ? '');
-                const isChanged = currentVal !== initialVal;
+                let rawVal = '';
+                if(target.type === 'checkbox') {
+                        rawVal = target.checked ? '1' : '0';
+                } else if(target.value !== undefined && target.value !== null) {
+                        rawVal = String(target.value);
+                }
+
+                const initialVal = (target.dataset.initialValue !== undefined && target.dataset.initialValue !==
+                                null) ?
+                        String(target.dataset.initialValue) :
+                        '';
+
+                const isChanged = rawVal !== initialVal;
+
 
                 btn.classList.toggle('d-none', !isChanged);
                 btn.classList.toggle('btn-warning', isChanged);

@@ -58,4 +58,15 @@ class SmartyControl
     {
         return $this->render();
     }
+
+    /**
+     * Возвращает заданную ширину контрола (например: 'col-md-4', 'col-12', '200px') или null
+     */
+    public function getWidth(): ?string
+    {
+        $width = $this->config['width'] ?? null;
+
+        return ( $width !== null && $width !== '' ) ? (string) $width : null;
+    }
+
 }

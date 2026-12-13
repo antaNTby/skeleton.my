@@ -19,78 +19,90 @@ class ControlsManager
      * @var array<string, array{label: string, description: string, supportsOptions: bool}>
      */
 
+    /**
+     * Справочник всех доступных типов контролов с описанием (синхронизирован с папкой smarty_controls)
+     *
+     * @var array<string, array{label: string, description: string, supportsOptions: bool}>
+     */
     public const AVAILABLE_CONTROLS = [
-        'hidden'          => [
-            'label'           => 'hidden - скрытое поле',
+        'hidden'         => [
+            'label'           => 'Скрытое поле (hidden)',
             'description'     => 'Невидимое поле формы (обычно для первичного ключа id)',
             'supportsOptions' => false,
         ],
-        'input_plaintext' => [
-            'label'           => 'input_plaintext -  поле',
-            'description'     => 'Нередактируюмое поле формы (обычно для первичного ключа id)',
-            'supportsOptions' => false,
-        ],
-        'badge'           => [
+        'badge'          => [
             'label'           => 'Бейдж только для чтения (badge)',
             'description'     => 'Нередактируемый бейдж со значением и скрытым input',
             'supportsOptions' => false,
         ],
-        'input_text'      => [
-            'label'           => 'input_text - строка текста',
+        'input_text'     => [
+            'label'           => 'Строка текста (input_text)',
             'description'     => 'Стандартное однострочное текстовое поле',
             'supportsOptions' => false,
         ],
-        'input_datalist'  => [
-            'label'           => 'input_datalist - строка со списком значений',
-            'description'     => 'Однострочное текстовое поле со списком значений',
+        'input_datalist' => [
+            'label'           => 'Текст с подсказками (input_datalist)',
+            'description'     => 'Текстовое поле с выпадающими подсказками datalist',
             'supportsOptions' => true,
         ],
-        'textarea'        => [
-            'label'           => 'textarea - многострочный текст',
+        'textarea'       => [
+            'label'           => 'Многострочный текст (textarea)',
             'description'     => 'Текстовая область для длинных описаний, примечаний и JSON',
             'supportsOptions' => false,
         ],
-        'input_number'    => [
-            'label'           => 'input_number - число',
+        'input_number'   => [
+            'label'           => 'Число (input_number)',
             'description'     => 'Числовое поле для целых чисел и сумм с плавающей точкой',
             'supportsOptions' => false,
         ],
-        'input_email'     => [
-            'label'           => 'input_email - email',
+        'input_email'    => [
+            'label'           => 'Email (input_email)',
             'description'     => 'Поле ввода электронной почты с браузерной валидацией',
             'supportsOptions' => false,
         ],
-        'input_unp'       => [
-            'label'           => 'input_unp - УНП РБ',
+        'input_unp'      => [
+            'label'           => 'УНП РБ (input_unp)',
             'description'     => 'Маскированное поле для 9-значного УНП формата 000 000 000',
             'supportsOptions' => false,
         ],
-        'input_date'      => [
-            'label'           => 'input_date - дата',
+        'input_date'     => [
+            'label'           => 'Дата (input_date)',
             'description'     => 'Выбор календарной даты (YYYY-MM-DD)',
             'supportsOptions' => false,
         ],
-        'input_datetime'  => [
-            'label'           => 'input_datetime - дата и время',
+        'input_datetime' => [
+            'label'           => 'Дата и время (input_datetime)',
             'description'     => 'Поле выбора даты и времени (datetime-local)',
             'supportsOptions' => false,
         ],
-        'switch'          => [
-            'label'           => 'switch - переключатель',
+        'checkbox'       => [
+            'label'           => 'Чекбокс (checkbox)',
+            'description'     => 'Одиночный флажок Да / Нет',
+            'supportsOptions' => false,
+        ],
+        'switch'         => [
+            'label'           => 'Переключатель (switch)',
             'description'     => 'Булевый тумблер Да / Нет (tinyint(1))',
             'supportsOptions' => false,
         ],
-        'select'          => [
-            'label'           => 'select - выпадающий список',
+        'radio'          => [
+            'label'           => 'Радиокнопки (radio)',
+            'description'     => 'Выбор одного значения из небольшого списка (ENUM)',
+            'supportsOptions' => true,
+        ],
+        'select'         => [
+            'label'           => 'Выпадающий список (select)',
             'description'     => 'Классический селект для ENUM и небольших справочников',
             'supportsOptions' => true,
         ],
-        'select_search'   => [
-            'label'           => 'select_search - список с поиском',
+        'select_search'  => [
+            'label'           => 'Список с поиском (select_search)',
             'description'     => 'Выпадающий список с живым поиском для больших таблиц связей',
             'supportsOptions' => true,
         ],
     ];
+/** @var array<string, array{label: string, description: string, supportsOptions: bool}>|null */
+    protected ?array $resolvedCatalog = null;
 
     /** @var array<string, array<string, string>>|null Кэш назначенных контролов [table => [field => controlType]] */
     protected ?array $controlsMap = null;
@@ -104,12 +116,48 @@ class ControlsManager
     ) {
     }
 
-    /**
-     * Каталог всех доступных типов контролов (для выпадающих списков в UI)
-     */
+/**
+ * Каталог всех доступных типов контролов (проверяет наличие файлов .tpl.html на диске)
+ *
+ * @return array<string, array{label: string, description: string, supportsOptions: bool}>
+ */
     public function getCatalog(): array
     {
-        return self::AVAILABLE_CONTROLS;
+        if ( $this->resolvedCatalog !== null ) {
+            return $this->resolvedCatalog;
+        }
+
+        $controlsDir = rtrim( TEMPLATE_DIR, '/\\' ) . DIRECTORY_SEPARATOR . 'smarty_controls';
+        $catalog     = [];
+
+        // 1. Валидируем описанные контролы из AVAILABLE_CONTROLS по наличию файла на диске
+        foreach ( self::AVAILABLE_CONTROLS as $key => $meta ) {
+            $filePath = $controlsDir . DIRECTORY_SEPARATOR . $key . '.tpl.html';
+            if ( is_file( $filePath ) ) {
+                $catalog[$key] = $meta;
+            }
+        }
+
+        // 2. Автоматически подхватываем новые *.tpl.html (кроме служебных _*.tpl.html), если их ещё нет в константе
+        if ( is_dir( $controlsDir ) ) {
+            $files = glob( $controlsDir . DIRECTORY_SEPARATOR . '*.tpl.html' ) ?: [];
+            foreach ( $files as $file ) {
+                $baseName = basename( $file, '.tpl.html' );
+                if ( str_starts_with( $baseName, '_' ) || isset( $catalog[$baseName] ) ) {
+                    continue;
+                }
+
+                $catalog[$baseName] = [
+                    'label' => "Пользовательский ({$baseName})",
+                    'description' => "Автообнаруженный шаблон {$baseName}.tpl.html",
+                    'supportsOptions' => false,
+                ];
+            }
+        }
+
+        $this->resolvedCatalog = $catalog;
+
+        return $this->resolvedCatalog;
     }
 
     /**
@@ -169,6 +217,59 @@ class ControlsManager
      *
      * @return array<string, SmartyControl>
      */
+/**
+ * Собрать набор контролов для формы создания / редактирования таблицы
+ *
+ * @return array<string, SmartyControl>
+ */
+    public function buildForTable_OLD(
+        string         $tableName,
+        array | object $rowData = [],
+        array          $selectOptions = [],
+        array          $fieldOverrides = [],
+        bool           $defaultInlineSave = false
+    ): array {
+        $schema   = $this->schemaManager->get( $tableName );
+        $controls = [];
+
+        $dataArr = is_object( $rowData )
+        ? ( method_exists( $rowData, 'getData' ) ? $rowData->getData() : get_object_vars( $rowData ) )
+        : $rowData;
+
+        $pkName         = $schema->primaryKey;
+        $recordId       = $dataArr[$pkName] ?? null;
+        $autoTimestamps = ['created_at', 'updated_at', 'deleted_at'];
+
+        foreach ( $schema->fields as $field ) {
+            if ( in_array( $field, $autoTimestamps, true ) && !isset( $fieldOverrides[$field] ) ) {
+                continue;
+            }
+
+            $val       = $dataArr[$field] ?? null;
+            $overrides = $fieldOverrides[$field] ?? [];
+
+            if ( !isset( $overrides['options'] ) && isset( $selectOptions[$field] ) ) {
+                $overrides['options'] = $selectOptions[$field];
+            }
+
+            // Передаём контекст записи для AJAX-сохранения (SmartyControlController)
+            $overrides['tableName'] ??= $tableName;
+            if ( $recordId !== null && $recordId !== '' ) {
+                $overrides['recordId'] ??= $recordId;
+                if ( $field !== $pkName && !isset( $overrides['inline_save'] ) ) {
+                    $overrides['inline_save'] = $defaultInlineSave;
+                }
+            } else {
+                // При создании новой записи (recordId пустой) inline_save всегда выключен
+                $overrides['inline_save'] = false;
+            }
+
+            $controls[$field] = $this->createForField( $schema, $field, $val, $overrides );
+        }
+
+        return $controls;
+    }
+
     public function buildForTable(
         string         $tableName,
         array | object $rowData = [],
@@ -271,6 +372,7 @@ class ControlsManager
         }
 
         $baseConfig = [
+            'tableName'     => $schema->tableName,
             'controlName'   => $fieldName,
             'name'          => $fieldName,
             'current_value' => $value,
@@ -286,4 +388,30 @@ class ControlsManager
 
         return new SmartyControl( $detectedType, $finalConfig, $this->smarty );
     }
+
+/*
+
+Как включать inline_save на практике
+
+1. Для всей формы редактирования (в MySubModelController::edit()):
+Передайте defaultInlineSave: true — тогда на странице редактирования у каждого изменённого поля сразу появится кнопка ✓ для мгновенного сохранения без перезагрузки всей формы:php
+$controls = $this->controlsManager->buildForTable(
+    tableName: $this->tableName,
+    rowData: $record,
+    selectOptions: $selectOptions,
+    fieldOverrides: $subModel->getFieldOverrides(),
+    defaultInlineSave: true
+);
+Используйте код с осторожностью.
+2. Точечно для отдельных полей в модели (через getFieldOverrides()):php
+public function getFieldOverrides(): array
+{
+    return [
+        'note'   => ['inline_save' => true, 'width' => 'col-12'],
+        'status' => ['inline_save' => true, 'width' => 'col-md-4'],
+    ];
+}
+
+*/
+
 }

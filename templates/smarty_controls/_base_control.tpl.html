@@ -13,13 +13,20 @@
 {assign var="wrapStyle" value=''}
 
 {* Обработка ширины: если передан класс col-*, добавляем в класс, иначе в style="width:..." *}
-{if isset($width) && $width !== ''}
+{* {if isset($width) && $width !== ''}
     {if strpos($width, 'col') === 0 || strpos($width, 'w-') === 0}
         {assign var="wrapClass" value="`$wrapClass` `$width`"}
     {else}
         {assign var="wrapStyle" value="width: `$width`;"}
     {/if}
+{/if} *}
+{if isset($width) && $width !== ''}
+    {if strpos($width, 'col') !== 0 && strpos($width, 'w-') !== 0}
+        {assign var="wrapStyle" value="width: `$width`;"}
+    {/if}
 {/if}
+
+
 
 <div class="{$wrapClass|escape}" {if $wrapStyle !== ''}style="{$wrapStyle|escape}"{/if}
      data-control-wrapper

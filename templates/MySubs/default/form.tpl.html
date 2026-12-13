@@ -59,20 +59,34 @@
             {/foreach}
 
             {* 2. Основные видимые поля формы в двухколоночной сетке Bootstrap 5.3 *}
+            {* 2. Переопределяемый блок полей формы *}
             {block FORM_FIELDS}
-            <div class="row g-3">FORM_FIELDS
-                {foreach $controls as $fieldName => $control}
-                    {if $control->getType() === 'hidden'}
-                        {continue}
-                    {/if}
+                <div class="row g-3">
+                    {foreach $controls as $fieldName => $control}
+                        {if $control->getType() === 'hidden'}
+                            {continue}
+                        {/if}
 
-                    {* Textarea занимает всю ширину (12 колонок), остальные поля — по 6 колонок *}
-                    <div class="{if $control->getType() === 'textarea'}col-12{else}col-12 col-md-6{/if}">
-                        {$control->render() nofilter}
-                    </div>
-                {/foreach}
-            </div>
+                        {assign var="ctrlWidth" value=$control->getWidth()}
+                        {if $ctrlWidth !== null}
+                            {if strpos($ctrlWidth, 'col') === 0}
+                                {assign var="colClass" value=$ctrlWidth}
+                            {else}
+                                {assign var="colClass" value="col-auto"}
+                            {/if}
+                        {elseif $control->getType() === 'textarea'}
+                            {assign var="colClass" value="col-12"}
+                        {else}
+                            {assign var="colClass" value="col-12 col-md-6"}
+                        {/if}
+
+                        <div class="{$colClass|escape}">
+                            {$control->render() nofilter}
+                        </div>
+                    {/foreach}
+                </div>
             {/block}
+
 
             {* 3. Системные метки времени (только для режима редактирования) *}
             {if $isEdit && (isset($row.created_at) || isset($row.updated_at))}
