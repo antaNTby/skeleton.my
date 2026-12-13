@@ -60,7 +60,7 @@ return array (
     'iban' => 'input_text',
     'bic' => 'input_text',
     'bank_name' => 'input_text',
-    'currency' => 'input_text',
+    'currency' => 'input_datalist',
     'is_primary' => 'checkbox_buttons',
     'is_active' => 'checkbox_buttons',
     'note' => 'input_text',

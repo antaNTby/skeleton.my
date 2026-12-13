@@ -132,9 +132,11 @@ class MySubModel extends ActiveRecord
 
     public function fill( array $rawData ): static
     {
-        if ( array_key_exists( 'unp', $rawData ) && $rawData['unp'] !== null ) {
-            $digits         = preg_replace( '/\D/', '', (string) $rawData['unp'] );
-            $rawData['unp'] = $digits !== '' ? $digits : null;
+        foreach ( ['unp', 'okpo'] as $codeField ) {
+            if ( array_key_exists( $codeField, $rawData ) && $rawData[$codeField] !== null ) {
+                $digits              = preg_replace( '/\D/', '', (string) $rawData[$codeField] );
+                $rawData[$codeField] = $digits !== '' ? $digits : null;
+            }
         }
 
         $cleanData = $this->tableSchema->prepareData( $rawData );

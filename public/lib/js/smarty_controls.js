@@ -321,7 +321,7 @@ export class SmartyControls {
                                                 String(val);
                                 });
 
-                                btn.classList.remove('btn-outline-primary', 'btn-outline-danger');
+                                btn.classList.remove('btn-outline-primary', 'btn-outline-danger','btn-outline-secondary');
                                 btn.classList.add('btn-success');
 
                                 setTimeout(() => {
@@ -332,35 +332,11 @@ export class SmartyControls {
 
                         } catch (err) {
                                 btn.disabled = false;
-                                btn.classList.remove('btn-outline-primary');
+                                btn.classList.remove('btn-outline-primary','btn-outline-secondary');
                                 btn.classList.add('btn-outline-danger');
                                 alert(err.message);
                         }
                 });
-        }
-
-        static toggleInlineButton(target) {
-                if(!target || !target.closest) return;
-
-                const wrapper = target.closest('[data-control-wrapper]');
-                if(!wrapper) return;
-
-                const btn = wrapper.querySelector('.js-inline-save-btn');
-                if(!btn) return;
-
-                const baseControl = wrapper.querySelector('.smarty-control, input[type="hidden"].js-ss-value');
-                const initialVal = (baseControl && baseControl.dataset.initialValue !== undefined &&
-                                baseControl.dataset.initialValue !== null) ?
-                        String(baseControl.dataset.initialValue) :
-                        '';
-
-                const currentVal = this.extractControlValue(wrapper);
-                const isChanged = currentVal !== initialVal;
-
-                btn.classList.toggle('d-none', !isChanged);
-                btn.classList.remove('btn-success', 'btn-outline-danger');
-                btn.classList.toggle('btn-outline-primary', isChanged);
-
         }
 
         static toggleInlineButton(target) {
@@ -388,7 +364,7 @@ export class SmartyControls {
 
                 btn.classList.toggle('d-none', !isChanged);
                 btn.classList.remove('btn-success', 'btn-outline-danger');
-                btn.classList.toggle('btn-outline-primary', isChanged);
+                btn.classList.toggle('btn-outline-secondary', isChanged);
 
         }
 
@@ -398,8 +374,6 @@ export class SmartyControls {
 // Автоинициализация при загрузке DOM
 if(document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', () => SmartyControls.init());
-        console.log("SmartyControls.js loaded");
 } else {
         SmartyControls.init();
-        console.log("SmartyControls.js 2 loaded");
 }

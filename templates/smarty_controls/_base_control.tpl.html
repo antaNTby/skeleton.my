@@ -45,10 +45,10 @@
         <div class="input-group input-group-sm">
             {block CONTROL_INPUT}{/block}
             <button type="button"
-                    class="btn btn-outline-primary js-inline-save-btn d-none px-2"
+                    class="btn btn-outline-secondary js-inline-save-btn d-none px-2 ms-2 shadow rounded"
                     data-save-url="{$save_url|default:'/api/control/save'|escape}"
                     title="Сохранить поле в БД">
-                <i class="bi bi-check2"></i>
+                <i class="bi bi-check2 text-center"></i>
             </button>
         </div>
     {else}

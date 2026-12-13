@@ -60,16 +60,24 @@ class SmartyControlController extends BaseController
                 return;
             }
 
-            // Пропускаем через fill(), чтобы сработали очистка УНП, приведение типов и валидация
-            $record->fill( [$fieldName => $value] )->update();
+            // Очищаем и приводим значение одного поля через fill()
+            $cleanData = $model->fill( [$fieldName => $value] )->getData();
+            $newValue  = $cleanData[$fieldName] ?? null;
+
+            // Точечно обновляем только одну колонку в БД, не затрагивая остальные поля записи
+            $this->db->runQuery(
+                "UPDATE `{$tableName}` SET `{$fieldName}` = ? WHERE `{$schema->primaryKey}` = ?",
+                [$newValue, $recordId]
+            );
 
             $this->app->json( [
                 'success' => true,
                 'message' => 'Поле обновлено',
-                'value'   => $record->$fieldName,
+                'value'   => $newValue,
             ] );
         } catch ( Throwable $e ) {
             $this->app->json( ['success' => false, 'message' => $e->getMessage()], 500 );
         }
+
     }
 }
