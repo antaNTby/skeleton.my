@@ -222,54 +222,6 @@ class ControlsManager
  *
  * @return array<string, SmartyControl>
  */
-    public function buildForTable_OLD(
-        string         $tableName,
-        array | object $rowData = [],
-        array          $selectOptions = [],
-        array          $fieldOverrides = [],
-        bool           $defaultInlineSave = false
-    ): array {
-        $schema   = $this->schemaManager->get( $tableName );
-        $controls = [];
-
-        $dataArr = is_object( $rowData )
-        ? ( method_exists( $rowData, 'getData' ) ? $rowData->getData() : get_object_vars( $rowData ) )
-        : $rowData;
-
-        $pkName         = $schema->primaryKey;
-        $recordId       = $dataArr[$pkName] ?? null;
-        $autoTimestamps = ['created_at', 'updated_at', 'deleted_at'];
-
-        foreach ( $schema->fields as $field ) {
-            if ( in_array( $field, $autoTimestamps, true ) && !isset( $fieldOverrides[$field] ) ) {
-                continue;
-            }
-
-            $val       = $dataArr[$field] ?? null;
-            $overrides = $fieldOverrides[$field] ?? [];
-
-            if ( !isset( $overrides['options'] ) && isset( $selectOptions[$field] ) ) {
-                $overrides['options'] = $selectOptions[$field];
-            }
-
-            // Передаём контекст записи для AJAX-сохранения (SmartyControlController)
-            $overrides['tableName'] ??= $tableName;
-            if ( $recordId !== null && $recordId !== '' ) {
-                $overrides['recordId'] ??= $recordId;
-                if ( $field !== $pkName && !isset( $overrides['inline_save'] ) ) {
-                    $overrides['inline_save'] = $defaultInlineSave;
-                }
-            } else {
-                // При создании новой записи (recordId пустой) inline_save всегда выключен
-                $overrides['inline_save'] = false;
-            }
-
-            $controls[$field] = $this->createForField( $schema, $field, $val, $overrides );
-        }
-
-        return $controls;
-    }
-
     public function buildForTable(
         string         $tableName,
         array | object $rowData = [],
@@ -411,6 +363,52 @@ public function getFieldOverrides(): array
         'status' => ['inline_save' => true, 'width' => 'col-md-4'],
     ];
 }
+
+Все параметры, которые сейчас поддерживаются в ControlsManager, SmartyControl и базовом шаблоне _base_control.tpl.html, делятся на 5 логических групп.
+
+1. Идентификация и привязка к данным
+
+• controlName (string) — имя колонки в БД (например, 'unp', 'company_id'). Подставляется автоматически.
+• name (string) — HTML-атрибут name (по умолчанию равен controlName; в фильтрах перезаписывается на 'filter[company_id]').
+• id (string) — HTML-атрибут id (по умолчанию строится из name и index).
+• index (string|int) — индекс элемента для табличных форм/массивов (превращает имя в items[0] и ID в items_0).
+• current_value (mixed) — текущее значение поля из БД или POST-запроса.
+• params (array) — ассоциативный массив, из которого можно передать любые параметры скопом (автоматически распаковывается в _base_control.tpl.html).
+
+2. Оформление, подписи и сетка
+
+• label (string) — заголовок поля <label> (извлекается из комментария колонки до скобок).
+• hint (string) — подсказка под полем (извлекается из комментария колонки внутри скобок (...)).
+• placeholder (string) — текст-подсказка внутри пустого инпута.
+• width (string) — ширина контрола:
+    • Если начинается с 'col' (например, 'col-12 col-md-4') — применяется к колонке Bootstrap-сетки в form.tpl.html.
+    • Если задано в единицах CSS ('180px', '25ex') — применяется через style="width: ..." к обёртке, а ячейка сетки становится col-auto.
+• wrapper_class (string) — CSS-класс обёртки контрола (по умолчанию 'mb-2').
+• text_align (string) — выравнивание текста внутри инпута ('text-start', 'text-center', 'text-end').
+
+3. Состояние и валидация
+
+• required (bool) — обязательность заполнения (required="required" + красная звёздочка * у заголовка).
+• readonly (bool) — режим только для чтения (readonly="readonly").
+• disabled (bool) — блокировка поля (disabled="disabled").
+
+4. Режим быстрого сохранения (SmartyControlController)
+
+• tableName (string) — имя таблицы в БД (передаётся автоматически из ControlsManager).
+• recordId (string|int) — ID редактируемой записи (подставляется автоматически в buildForTable(), если запись уже есть в БД).
+• inline_save (bool) — включает кнопку подтверждения ✓ справа от поля при изменении значения (по умолчанию false, можно включить для всей формы через defaultInlineSave: true или для отдельных полей в getFieldOverrides()).
+• save_url (string) — адрес AJAX-обработчика (по умолчанию '/api/control/save').
+
+5. Специфические параметры отдельных типов контролов
+
+Тип контрола    Поддерживаемые параметры    Назначение
+select, select_search, radio, input_datalist    options (array) Список вариантов в формате ['value' => 'Label'].
+select, select_search   empty_label (string)    Текст пустого первого пункта (по умолчанию '-- Не выбрано --').
+input_number    step (string), min (num), max (num), positive_only (bool)   Шаг ('1' для целых, '0.01' для float), границы и запрет отрицательных чисел (min="0").
+textarea    rows (int)  Высота текстовой области в строках (по умолчанию 3).
+switch  switch_label (string)   Текст справа от переключателя.
+checkbox    checkbox_label (string), indeterminate (bool)   Текст справа от чекбокса и неопределённое состояние (data-indeterminate="1").
+badge   badge_color (string), font_style (string)   Цвет бейджа Bootstrap ('primary', 'success', 'secondary' и т.д.) и стиль шрифта.
 
 */
 
