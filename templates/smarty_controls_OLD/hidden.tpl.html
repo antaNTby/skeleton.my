@@ -1,0 +1,14 @@
+{foreach $params as $key => $value}
+    {assign var=$key value=$value}
+{/foreach}
+
+{assign var="baseName" value=$name|default:$controlName}
+{assign var="fieldId" value="`$baseName`{if $index|isset}[`$index`]{/if}"}
+
+<input
+    type="hidden"
+    class="smarty-control"
+    id="{$fieldId}"
+    name="{$fieldId}"
+    value="{$current_value|default:''|escape}"
+>

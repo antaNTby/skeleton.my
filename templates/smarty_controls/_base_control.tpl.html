@@ -1,0 +1,54 @@
+{* _base_control.tpl.html — Базовая обёртка для всех SmartyControls *}
+{if isset($params) && is_array($params)}
+    {foreach $params as $key => $value}
+        {assign var=$key value=$value}
+    {/foreach}
+{/if}
+
+{assign var="baseName" value=$name|default:$controlName}
+{assign var="fieldName" value="{if isset($index) && $index !== ''}{$baseName}[{$index}]{else}{$baseName}{/if}"}
+{assign var="fieldId" value=$id|default:"{if isset($index) && $index !== ''}{$baseName}_{$index}{else}{$baseName}{/if}"}
+{assign var="isInline" value=$inline_save|default:false}
+{assign var="wrapClass" value=$wrapper_class|default:'mb-2'}
+{assign var="wrapStyle" value=''}
+
+{* Обработка ширины: если передан класс col-*, добавляем в класс, иначе в style="width:..." *}
+{if isset($width) && $width !== ''}
+    {if strpos($width, 'col') === 0 || strpos($width, 'w-') === 0}
+        {assign var="wrapClass" value="`$wrapClass` `$width`"}
+    {else}
+        {assign var="wrapStyle" value="width: `$width`;"}
+    {/if}
+{/if}
+
+<div class="{$wrapClass|escape}" {if $wrapStyle !== ''}style="{$wrapStyle|escape}"{/if}
+     data-control-wrapper
+     {if isset($tableName)}data-table="{$tableName|escape}"{/if}
+     {if isset($recordId)}data-record-id="{$recordId|escape}"{/if}
+     data-field="{$controlName|escape}">
+
+    {if isset($label) && $label !== ''}
+        <label class="form-label small fw-semibold mb-1" for="{$fieldId|escape}">
+            {$label|escape}
+            {if isset($required) && $required}<span class="text-danger">*</span>{/if}
+        </label>
+    {/if}
+
+    {if $isInline}
+        <div class="input-group input-group-sm">
+            {block CONTROL_INPUT}{/block}
+            <button type="button"
+                    class="btn btn-outline-secondary js-inline-save-btn d-none"
+                    data-save-url="{$save_url|default:'/api/control/save'|escape}"
+                    title="Сохранить изменение в БД">
+                <i class="bi bi-check-lg"></i>
+            </button>
+        </div>
+    {else}
+        {block CONTROL_INPUT}{/block}
+    {/if}
+
+    {if isset($hint) && $hint !== ''}
+        <div class="form-text small">{$hint|escape}</div>
+    {/if}
+</div>

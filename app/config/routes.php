@@ -20,6 +20,8 @@ use App\Utils\Schema\RelationManager;
 use App\Utils\Schema\SchemaManager;
 use flight\net\Router;
 
+$router->post( '/api/control/save', [SmartyControlController::class, 'saveField'] );
+
 $router->get( '/dev/relations', [RelationVisualizerController::class, 'index'] );
 $router->post( '/dev/relations/save', [RelationVisualizerController::class, 'save'] );
 $router->post( '/dev/relations/delete', [RelationVisualizerController::class, 'delete'] );

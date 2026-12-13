@@ -1,14 +1,23 @@
-{foreach $params as $key => $value}
-    {assign var=$key value=$value}
-{/foreach}
-<span class="badge text-bg-secondary mb-2 user-select-none">
-{$controlName}{if $index|isset}[{$index}]{/if}&nbsp;:&nbsp;{$current_value|escape}
-<input 
-type="hidden"
-class="smarty-control form-control-plaintext {$font_style} {$text_align}"
-id="{$controlName}{if $index|isset}[{$index}]{/if}"
-name="{$controlName}{if $index|isset}[{$index}]{/if}"
-value="{$current_value|escape}"
-readonly
-> 
+{* badge.tpl.html *}
+{if isset($params) && is_array($params)}
+    {foreach $params as $key => $value}
+        {assign var=$key value=$value}
+    {/foreach}
+{/if}
+
+{assign var="baseName" value=$name|default:$controlName}
+{assign var="fieldName" value="{if isset($index) && $index !== ''}{$baseName}[{$index}]{else}{$baseName}{/if}"}
+{assign var="fieldId" value=$id|default:"{if isset($index) && $index !== ''}{$baseName}_{$index}{else}{$baseName}{/if}"}
+{assign var="displayTitle" value=$label|default:$baseName}
+
+<span class="badge text-bg-{$badge_color|default:'secondary'|escape} mb-2 user-select-none {$font_style|default:''|escape} {$text_align|default:''|escape}">
+    {$displayTitle|escape}:&nbsp;{$current_value|default:''|escape}
+    <input
+        type="hidden"
+        class="smarty-control form-control-plaintext"
+        id="{$fieldId|escape}"
+        name="{$fieldName|escape}"
+        value="{$current_value|default:''|escape}"
+        readonly="readonly"
+    >
 </span>

@@ -1,0 +1,35 @@
+{foreach $params as $key => $value}
+    {assign var=$key value=$value}
+{/foreach}
+
+{assign var="baseName" value=$name|default:$controlName}
+{assign var="fieldId" value="`$baseName`{if $index|isset}[`$index`]{/if}"}
+
+<div class="mb-2">
+    {if isset($label) && $label !== ''}
+        <label for="{$fieldId|escape}" class="form-label small fw-semibold mb-1">
+            {$label|escape}
+            {if isset($required) && $required}<span class="text-danger">*</span>{/if}
+        </label>
+    {/if}
+
+    <div class="input-group input-group-sm">
+        <span class="input-group-text text-body-secondary">@</span>
+        <input
+            type="email"
+            class="smarty-control form-control form-control-sm"
+            id="{$fieldId|escape}"
+            name="{$fieldId|escape}"
+            value="{$current_value|default:''|escape}"
+            placeholder="{$placeholder|default:'name@example.by'|escape}"
+            autocomplete="email"
+            {if isset($readonly) && $readonly}readonly="readonly"{/if}
+            {if isset($disabled) && $disabled}disabled="disabled"{/if}
+            {if isset($required) && $required}required="required"{/if}
+        >
+    </div>
+
+    {if isset($hint) && $hint !== '' && $hint !== ($label|default:'')}
+        <div class="form-text small">{$hint|escape}</div>
+    {/if}
+</div>

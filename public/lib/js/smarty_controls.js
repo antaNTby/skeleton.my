@@ -213,13 +213,102 @@ export class SmartyControls {
                 }
         }
 
+        static bindInlineSaveEvents() {
+                // 1. Показываем кнопку подтверждения при изменении значения
+                document.addEventListener('input', (e) => this.toggleInlineButton(e.target));
+                document.addEventListener('change', (e) => this.toggleInlineButton(e.target));
+
+                // 2. Отправка значения по клику на кнопку подтверждения
+                document.addEventListener('click', async (e) => {
+                        const btn = e.target.closest('.js-inline-save-btn');
+                        if(!btn) return;
+
+                        const wrapper = btn.closest('[data-control-wrapper]');
+                        const input = wrapper ? wrapper.querySelector(
+                                '.smarty-control, input[type="hidden"].js-ss-value'
+                        ) : null;
+                        if(!wrapper || !input) return;
+
+                        // Проверка HTML5-валидации (например, pattern для УНП или type="email")
+                        if(typeof input.reportValidity === 'function' && !input.reportValidity()) {
+                                return;
+                        }
+
+                        const val = (input.type === 'checkbox') ? (input.checked ? 1 :
+                                0) : input.value;
+                        const formData = new FormData();
+                        formData.append('table', wrapper.dataset.table || '');
+                        formData.append('record_id', wrapper.dataset.recordId || '');
+                        formData.append('field', wrapper.dataset.field || '');
+                        formData.append('value', val);
+
+                        btn.disabled = true;
+
+                        try {
+                                const resp = await fetch(btn.dataset.saveUrl ||
+                                        '/api/control/save', {
+                                                method: 'POST',
+                                                body: formData,
+                                                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+                                        });
+                                const data = await resp.json();
+
+                                if(!resp.ok || !data.success) {
+                                        throw new Error(data.message ||
+                                                'Ошибка сохранения');
+                                }
+
+                                // Фиксируем новое начальное значение и скрываем кнопку после короткой индикации успеха
+                                input.dataset.initialValue = String(val);
+                                btn.classList.remove('btn-outline-secondary',
+                                        'btn-warning');
+                                btn.classList.add('btn-success');
+
+                                setTimeout(() => {
+                                        btn.disabled = false;
+                                        btn.classList.remove(
+                                                'btn-success');
+                                        btn.classList.add(
+                                                'btn-outline-secondary'
+                                        );
+                                        btn.classList.add('d-none');
+                                }, 900);
+                        } catch (err) {
+                                btn.disabled = false;
+                                btn.classList.remove('btn-outline-secondary',
+                                        'btn-warning');
+                                btn.classList.add('btn-danger');
+                                alert(err.message);
+                        }
+                });
+        }
+
+        static toggleInlineButton(target) {
+                if(!target || !target.closest) return;
+                const wrapper = target.closest('[data-control-wrapper]');
+                if(!wrapper) return;
+
+                const btn = wrapper.querySelector('.js-inline-save-btn');
+                if(!btn) return;
+
+                const currentVal = (target.type === 'checkbox') ? (target.checked ? '1' : '0') : String(target.value ?
+                        ? '');
+                const initialVal = String(target.dataset.initialValue ? ? '');
+                const isChanged = currentVal !== initialVal;
+
+                btn.classList.toggle('d-none', !isChanged);
+                btn.classList.toggle('btn-warning', isChanged);
+                btn.classList.toggle('btn-outline-secondary', !isChanged);
+        }
+
+
 }
 
 // Автоинициализация при загрузке DOM
 if(document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', () => SmartyControls.init());
-console.log("SmartyControls.js loaded");
+        console.log("SmartyControls.js loaded");
 } else {
         SmartyControls.init();
-console.log("SmartyControls.js 2 loaded");
+        console.log("SmartyControls.js 2 loaded");
 }

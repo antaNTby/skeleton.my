@@ -1,32 +1,21 @@
-{foreach $params as $key => $value}
-    {assign var=$key value=$value}
-{/foreach}
+{* input_datalist.tpl.html *}
+{extends file='smarty_controls/_base_control.tpl.html'}
 
-{assign var="baseName" value=$name|default:$controlName}
-{assign var="fieldId" value="`$baseName`{if $index|isset}[`$index`]{/if}"}
-{assign var="listId" value="`$fieldId`_datalist"}
-
-<div class="mb-2">
-    {if isset($label) && $label !== ''}
-        <label for="{$fieldId|escape}" class="form-label small fw-semibold mb-1">
-            {$label|escape}
-            {if isset($required) && $required}<span class="text-danger">*</span>{/if}
-        </label>
-    {/if}
-
+{block CONTROL_INPUT}
+    {assign var="listId" value="`$fieldId`_datalist"}
     <input
         type="text"
         list="{$listId|escape}"
-        class="smarty-control form-control form-control-sm"
+        class="smarty-control form-control form-control-sm {$text_align|default:'text-start'|escape}"
         id="{$fieldId|escape}"
-        name="{$fieldId|escape}"
+        name="{$fieldName|escape}"
         value="{$current_value|default:''|escape}"
-        placeholder="{$placeholder|default:''|escape}"
+        data-initial-value="{$current_value|default:''|escape}"
+        {if isset($placeholder) && $placeholder !== ''}placeholder="{$placeholder|escape}"{/if}
         {if isset($readonly) && $readonly}readonly="readonly"{/if}
         {if isset($disabled) && $disabled}disabled="disabled"{/if}
         {if isset($required) && $required}required="required"{/if}
     >
-
     <datalist id="{$listId|escape}">
         {if isset($options) && is_array($options)}
             {foreach $options as $optKey => $optLabel}
@@ -34,8 +23,4 @@
             {/foreach}
         {/if}
     </datalist>
-
-    {if isset($hint) && $hint !== ''}
-        <div class="form-text small">{$hint|escape}</div>
-    {/if}
-</div>
+{/block}

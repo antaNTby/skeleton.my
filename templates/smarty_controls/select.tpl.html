@@ -1,46 +1,25 @@
-{foreach $params as $key => $value}
-    {assign var=$key value=$value}
-{/foreach}
+{* select.tpl.html *}
+{extends file='smarty_controls/_base_control.tpl.html'}
 
-{assign var="baseName" value=$name|default:$controlName}
-{assign var="fieldId" value="`$baseName`{if $index|isset}[`$index`]{/if}"}
-{assign var="isDisabled" value=($disabled|isset && $disabled) || ($readonly|isset && $readonly)}
+{block CONTROL_INPUT}
+    <select
+        class="smarty-control form-select form-select-sm {$text_align|default:'text-start'|escape}"
+        id="{$fieldId|escape}"
+        name="{$fieldName|escape}"
+        data-initial-value="{$current_value|default:''|escape}"
+        {if isset($disabled) && $disabled}disabled="disabled"{/if}
+        {if isset($required) && $required}required="required"{/if}
+    >
+        {if !isset($required) || !$required}
+            <option value="">{$empty_label|default:'-- Не выбрано --'|escape}</option>
+        {/if}
 
-{if isset($label) && $label !== ''}
-    <label class="form-label small fw-semibold mb-1" for="{$fieldId}">
-        {$label|escape}
-        {if isset($required) && $required}<span class="text-danger">*</span>{/if}
-    </label>
-{/if}
-
-<select
-    class="smarty-control form-select form-select-sm"
-    aria-label="Select {$controlName|escape} value"
-    id="{$fieldId}"
-    name="{$fieldId}"
-    {if $isDisabled}disabled="disabled"{/if}
-    {if isset($required) && $required}required="required"{/if}
->
-    {if !isset($required) || !$required}
-        <option value="">-- Не выбрано --</option>
-    {/if}
-
-    {if isset($options) && $options}
-        {foreach $options as $val => $lbl}
-            <option value="{$val|escape}"
-                {if isset($current_value) && $current_value !== null && $current_value !== '' && (string)$current_value === (string)$val}
-                    selected="selected"
-                {/if}>
-                {$lbl|escape}
-            </option>
-        {/foreach}
-    {/if}
-</select>
-
-{if ($readonly|isset && $readonly) && !($disabled|isset && $disabled)}
-    <input type="hidden" name="{$fieldId}" value="{$current_value|default:''|escape}">
-{/if}
-
-{if isset($hint) && $hint !== '' && $hint !== ($label|default:'')}
-    <div class="form-text small">{$hint|escape}</div>
-{/if}
+        {if isset($options) && is_array($options)}
+            {foreach $options as $optVal => $optLabel}
+                <option value="{$optVal|escape}" {if (string)($current_value|default:'') === (string)$optVal}selected="selected"{/if}>
+                    {$optLabel|escape}
+                </option>
+            {/foreach}
+        {/if}
+    </select>
+{/block}

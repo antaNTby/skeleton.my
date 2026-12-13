@@ -31,8 +31,8 @@ class ControlsManager
             'supportsOptions' => false,
         ],
         'badge'           => [
-            'label'           => 'badge -  поле',
-            'description'     => 'Бэдж со скрытым полем (обычно для первичного ключа id)',
+            'label'           => 'Бейдж только для чтения (badge)',
+            'description'     => 'Нередактируемый бейдж со значением и скрытым input',
             'supportsOptions' => false,
         ],
         'input_text'      => [

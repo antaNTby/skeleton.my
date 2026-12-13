@@ -1,14 +1,18 @@
-{foreach $params as $key => $value}
-    {assign var=$key value=$value}
-{/foreach}
+{* hidden.tpl.html *}
+{if isset($params) && is_array($params)}
+    {foreach $params as $key => $value}
+        {assign var=$key value=$value}
+    {/foreach}
+{/if}
 
 {assign var="baseName" value=$name|default:$controlName}
-{assign var="fieldId" value="`$baseName`{if $index|isset}[`$index`]{/if}"}
+{assign var="fieldName" value="{if isset($index) && $index !== ''}{$baseName}[{$index}]{else}{$baseName}{/if}"}
+{assign var="fieldId" value=$id|default:"{if isset($index) && $index !== ''}{$baseName}_{$index}{else}{$baseName}{/if}"}
 
 <input
     type="hidden"
     class="smarty-control"
-    id="{$fieldId}"
-    name="{$fieldId}"
+    id="{$fieldId|escape}"
+    name="{$fieldName|escape}"
     value="{$current_value|default:''|escape}"
 >
