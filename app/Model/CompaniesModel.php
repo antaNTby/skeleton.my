@@ -28,4 +28,33 @@ class CompaniesModel extends MySubModel
         return ['bank_accounts', 'contacts', 'employees'];
     }
 
+    public function getFieldOverrides(): array
+    {
+        return [
+            'opf_id'    => [
+                'width' => 'col-12 col-md-3',
+            ],
+            'name'      => [
+                'width' => 'col-12 col-md-6',
+            ],
+            'unp'       => [
+                'width' => 'col-12 col-md-3',
+            ],
+            'status'    => [
+                'controlType' => 'radio_buttons',
+                'btn_variant' => 'outline-primary',
+                'width'       => 'col-12 col-md-6',
+            ],
+            'is_actual' => [
+                'controlType'  => 'checkbox_buttons',
+                'button_label' => 'Актуальный контрагент',
+                'btn_variant'  => 'outline-success',
+                'width'        => 'col-12 col-md-6',
+            ],
+            'note'      => [
+                'width' => 'col-12',
+            ],
+        ];
+    }
+
 }

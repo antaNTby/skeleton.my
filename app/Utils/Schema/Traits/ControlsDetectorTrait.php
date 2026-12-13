@@ -81,7 +81,7 @@ trait ControlsDetectorTrait
             return $this->parseEnumOptions( $schema->sqlTypes[$fieldName] ?? '' );
         }
 
-        if ( in_array( $detectedType, ['select', 'select_search'], true ) ) {
+        if ( in_array( $detectedType, ['select', 'select_search', 'radio', 'radio_buttons', 'checkbox_buttons', 'input_datalist'], true ) ) {
             return (array) ( $overrides['options'] ?? [] );
         }
 

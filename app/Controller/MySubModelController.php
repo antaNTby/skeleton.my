@@ -240,7 +240,8 @@ class MySubModelController extends BaseController
             tableName: $this->tableName,
             rowData: $record,
             selectOptions: $selectOptions,
-            fieldOverrides: $subModel->getFieldOverrides()
+            fieldOverrides: $subModel->getFieldOverrides(),
+            defaultInlineSave: true
         );
 
         $this->_render( 'form', [

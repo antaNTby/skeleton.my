@@ -212,9 +212,56 @@ export class SmartyControls {
                         }
                 }
         }
+        /**
+         * Извлекает актуальное значение контрола внутри [data-control-wrapper]
+         * (поддерживает обычные поля, radio, одиночный checkbox и группу checkbox[])
+         */
+        static extractControlValue(wrapper) {
+                if(!wrapper) {
+                        return '';
+                }
+
+                // 1. Группа чекбоксов множественного выбора (name="field[]")
+                const multiCheckboxes = wrapper.querySelectorAll(
+                        'input[type="checkbox"].smarty-control[name$="[]"]');
+                if(multiCheckboxes.length > 0) {
+                        const checkedVals = [];
+                        for(let i = 0; i < multiCheckboxes.length; i++) {
+                                if(multiCheckboxes[i].checked) {
+                                        checkedVals.push(multiCheckboxes[i].value);
+                                }
+                        }
+                        return checkedVals.join(',');
+                }
+
+                // 2. Одиночный чекбокс или switch
+                const singleCheckbox = wrapper.querySelector('input[type="checkbox"].smarty-control');
+                if(singleCheckbox) {
+                        return singleCheckbox.checked ? '1' : '0';
+                }
+
+                // 3. Группа радиокнопок (radio / radio_buttons)
+                const radioButtons = wrapper.querySelectorAll('input[type="radio"].smarty-control');
+                if(radioButtons.length > 0) {
+                        for(let i = 0; i < radioButtons.length; i++) {
+                                if(radioButtons[i].checked) {
+                                        return String(radioButtons[i].value);
+                                }
+                        }
+                        return '';
+                }
+
+                // 4. Обычные поля (input, select, textarea, select_search)
+                const input = wrapper.querySelector('.smarty-control, input[type="hidden"].js-ss-value');
+                if(input && input.value !== undefined && input.value !== null) {
+                        return String(input.value);
+                }
+
+                return '';
+        }
 
         static bindInlineSaveEvents() {
-                // 1. Показываем кнопку подтверждения при изменении значения
+                // 1. Показываем кнопку подтверждения при изменении любого значения
                 document.addEventListener('input', (e) => this.toggleInlineButton(e.target));
                 document.addEventListener('change', (e) => this.toggleInlineButton(e.target));
 
@@ -224,18 +271,21 @@ export class SmartyControls {
                         if(!btn) return;
 
                         const wrapper = btn.closest('[data-control-wrapper]');
-                        const input = wrapper ? wrapper.querySelector(
-                                '.smarty-control, input[type="hidden"].js-ss-value'
-                        ) : null;
-                        if(!wrapper || !input) return;
+                        const primaryInput = wrapper ?
+                                wrapper.querySelector(
+                                        'input[type="radio"].smarty-control:checked, .smarty-control, input[type="hidden"].js-ss-value'
+                                ) :
+                                null;
 
-                        // Проверка HTML5-валидации (например, pattern для УНП или type="email")
-                        if(typeof input.reportValidity === 'function' && !input.reportValidity()) {
+                        if(!wrapper || !primaryInput) return;
+
+                        // Проверка HTML5-валидации
+                        if(typeof primaryInput.reportValidity === 'function' && !
+                                primaryInput.reportValidity()) {
                                 return;
                         }
 
-                        const val = (input.type === 'checkbox') ? (input.checked ? 1 :
-                                0) : input.value;
+                        const val = this.extractControlValue(wrapper);
                         const formData = new FormData();
                         formData.append('table', wrapper.dataset.table || '');
                         formData.append('record_id', wrapper.dataset.recordId || '');
@@ -249,7 +299,10 @@ export class SmartyControls {
                                         '/api/control/save', {
                                                 method: 'POST',
                                                 body: formData,
-                                                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+                                                headers: {
+                                                        'X-Requested-With': 'XMLHttpRequest',
+                                                        'Accept': 'application/json',
+                                                },
                                         });
                                 const data = await resp.json();
 
@@ -258,8 +311,14 @@ export class SmartyControls {
                                                 'Ошибка сохранения');
                                 }
 
-                                // Фиксируем новое начальное значение и скрываем кнопку после короткой индикации успеха
-                                input.dataset.initialValue = String(val);
+                                // Фиксируем новое начальное значение для всех инпутов внутри обёртки (включая группы radio и checkbox[])
+                                wrapper.querySelectorAll(
+                                        '.smarty-control, input[type="hidden"].js-ss-value'
+                                ).forEach((el) => {
+                                        el.dataset.initialValue =
+                                                String(val);
+                                });
+
                                 btn.classList.remove('btn-outline-secondary',
                                         'btn-warning');
                                 btn.classList.add('btn-success');
@@ -281,6 +340,29 @@ export class SmartyControls {
                                 alert(err.message);
                         }
                 });
+        }
+
+        static toggleInlineButton(target) {
+                if(!target || !target.closest) return;
+
+                const wrapper = target.closest('[data-control-wrapper]');
+                if(!wrapper) return;
+
+                const btn = wrapper.querySelector('.js-inline-save-btn');
+                if(!btn) return;
+
+                const baseControl = wrapper.querySelector('.smarty-control, input[type="hidden"].js-ss-value');
+                const initialVal = (baseControl && baseControl.dataset.initialValue !== undefined &&
+                                baseControl.dataset.initialValue !== null) ?
+                        String(baseControl.dataset.initialValue) :
+                        '';
+
+                const currentVal = this.extractControlValue(wrapper);
+                const isChanged = currentVal !== initialVal;
+
+                btn.classList.toggle('d-none', !isChanged);
+                btn.classList.toggle('btn-warning', isChanged);
+                btn.classList.toggle('btn-outline-secondary', !isChanged);
         }
 
         static toggleInlineButton(target) {

@@ -25,77 +25,89 @@ class ControlsManager
      * @var array<string, array{label: string, description: string, supportsOptions: bool}>
      */
     public const AVAILABLE_CONTROLS = [
-        'hidden'         => [
+        'hidden'           => [
             'label'           => 'Скрытое поле (hidden)',
             'description'     => 'Невидимое поле формы (обычно для первичного ключа id)',
             'supportsOptions' => false,
         ],
-        'badge'          => [
+        'badge'            => [
             'label'           => 'Бейдж только для чтения (badge)',
             'description'     => 'Нередактируемый бейдж со значением и скрытым input',
             'supportsOptions' => false,
         ],
-        'input_text'     => [
+        'input_text'       => [
             'label'           => 'Строка текста (input_text)',
             'description'     => 'Стандартное однострочное текстовое поле',
             'supportsOptions' => false,
         ],
-        'input_datalist' => [
+        'input_datalist'   => [
             'label'           => 'Текст с подсказками (input_datalist)',
             'description'     => 'Текстовое поле с выпадающими подсказками datalist',
             'supportsOptions' => true,
         ],
-        'textarea'       => [
+        'textarea'         => [
             'label'           => 'Многострочный текст (textarea)',
             'description'     => 'Текстовая область для длинных описаний, примечаний и JSON',
             'supportsOptions' => false,
         ],
-        'input_number'   => [
+        'input_number'     => [
             'label'           => 'Число (input_number)',
             'description'     => 'Числовое поле для целых чисел и сумм с плавающей точкой',
             'supportsOptions' => false,
         ],
-        'input_email'    => [
+        'input_email'      => [
             'label'           => 'Email (input_email)',
             'description'     => 'Поле ввода электронной почты с браузерной валидацией',
             'supportsOptions' => false,
         ],
-        'input_unp'      => [
+        'input_unp'        => [
             'label'           => 'УНП РБ (input_unp)',
             'description'     => 'Маскированное поле для 9-значного УНП формата 000 000 000',
             'supportsOptions' => false,
         ],
-        'input_date'     => [
+        'input_date'       => [
             'label'           => 'Дата (input_date)',
             'description'     => 'Выбор календарной даты (YYYY-MM-DD)',
             'supportsOptions' => false,
         ],
-        'input_datetime' => [
+        'input_datetime'   => [
             'label'           => 'Дата и время (input_datetime)',
             'description'     => 'Поле выбора даты и времени (datetime-local)',
             'supportsOptions' => false,
         ],
-        'checkbox'       => [
+        'checkbox'         => [
             'label'           => 'Чекбокс (checkbox)',
             'description'     => 'Одиночный флажок Да / Нет',
             'supportsOptions' => false,
         ],
-        'switch'         => [
+
+        'checkbox_buttons' => [
+            'label'           => 'Кнопки-флажки (checkbox_buttons)',
+            'description'     => 'Одиночная кнопка-переключатель или группа кнопок множественного выбора (btn-check)',
+            'supportsOptions' => true,
+        ],
+        'switch'           => [
             'label'           => 'Переключатель (switch)',
             'description'     => 'Булевый тумблер Да / Нет (tinyint(1))',
             'supportsOptions' => false,
         ],
-        'radio'          => [
+        'radio'            => [
             'label'           => 'Радиокнопки (radio)',
             'description'     => 'Выбор одного значения из небольшого списка (ENUM)',
             'supportsOptions' => true,
         ],
-        'select'         => [
+
+        'radio_buttons'    => [
+            'label'           => 'Кнопки-переключатели (radio_buttons)',
+            'description'     => 'Группа кнопок выбора одного значения (Bootstrap btn-check)',
+            'supportsOptions' => true,
+        ],
+        'select'           => [
             'label'           => 'Выпадающий список (select)',
             'description'     => 'Классический селект для ENUM и небольших справочников',
             'supportsOptions' => true,
         ],
-        'select_search'  => [
+        'select_search'    => [
             'label'           => 'Список с поиском (select_search)',
             'description'     => 'Выпадающий список с живым поиском для больших таблиц связей',
             'supportsOptions' => true,
@@ -222,11 +234,13 @@ class ControlsManager
  *
  * @return array<string, SmartyControl>
  */
+
     public function buildForTable(
         string         $tableName,
         array | object $rowData = [],
         array          $selectOptions = [],
-        array          $fieldOverrides = []
+        array          $fieldOverrides = [],
+        bool           $defaultInlineSave = false
     ): array {
         $schema   = $this->schemaManager->get( $tableName );
         $controls = [];
@@ -235,6 +249,8 @@ class ControlsManager
         ? ( method_exists( $rowData, 'getData' ) ? $rowData->getData() : get_object_vars( $rowData ) )
         : $rowData;
 
+        $pkName         = $schema->primaryKey;
+        $recordId       = $dataArr[$pkName] ?? null;
         $autoTimestamps = ['created_at', 'updated_at', 'deleted_at'];
 
         foreach ( $schema->fields as $field ) {
@@ -247,6 +263,16 @@ class ControlsManager
 
             if ( !isset( $overrides['options'] ) && isset( $selectOptions[$field] ) ) {
                 $overrides['options'] = $selectOptions[$field];
+            }
+
+            $overrides['tableName'] ??= $tableName;
+            if ( $recordId !== null && $recordId !== '' ) {
+                $overrides['recordId'] ??= $recordId;
+                if ( $field !== $pkName && !isset( $overrides['inline_save'] ) ) {
+                    $overrides['inline_save'] = $defaultInlineSave;
+                }
+            } else {
+                $overrides['inline_save'] = false;
             }
 
             $controls[$field] = $this->createForField( $schema, $field, $val, $overrides );

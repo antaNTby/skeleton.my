@@ -1,0 +1,34 @@
+{* radio_buttons.tpl.html *}
+{extends file='smarty_controls/_base_control.tpl.html'}
+
+{block CONTROL_INPUT}
+    {assign var="variant" value=$btn_variant|default:'outline-secondary'}
+    {assign var="useGroup" value=$btn_group|default:true}
+    {assign var="disabledOpts" value=$disabled_options|default:[]}
+
+    <div class="{if $useGroup}btn-group btn-group-sm w-100{else}d-flex flex-wrap gap-1{/if}" role="group" aria-label="{$label|default:$fieldName|escape}">
+        {if isset($options) && is_array($options)}
+            {foreach $options as $optVal => $optLabel}
+                {assign var="btnId" value="`$fieldId`_`$optVal`"}
+                {assign var="isOptSelected" value=((string)($current_value|default:'') === (string)$optVal)}
+                {assign var="isOptDisabled" value=((isset($disabled) && $disabled) || in_array($optVal, $disabledOpts))}
+
+                <input
+                    type="radio"
+                    class="btn-check smarty-control"
+                    name="{$fieldName|escape}"
+                    id="{$btnId|escape}"
+                    value="{$optVal|escape}"
+                    autocomplete="off"
+                    data-initial-value="{$current_value|default:''|escape}"
+                    {if $isOptSelected}checked="checked"{/if}
+                    {if $isOptDisabled}disabled="disabled"{/if}
+                    {if isset($required) && $required}required="required"{/if}
+                >
+                <label class="btn btn-sm btn-{$variant|escape}" for="{$btnId|escape}">
+                    {$optLabel|escape}
+                </label>
+            {/foreach}
+        {/if}
+    </div>
+{/block}

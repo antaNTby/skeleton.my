@@ -1,5 +1,4 @@
 <?php
-// SmartyControlController.php
 
 declare ( strict_types = 1 );
 
@@ -39,6 +38,18 @@ class SmartyControlController extends BaseController
             return;
         }
 
+        // Если колонка имеет тип JSON, а из inline_save пришла строка через запятую (от checkbox_buttons[]) — превращаем в массив
+        $fieldType = $schema->fieldTypes[$fieldName] ?? 'string';
+        $sqlType   = strtolower( $schema->sqlTypes[$fieldName] ?? '' );
+        if ( ( $fieldType === 'json' || str_starts_with( $sqlType, 'json' ) ) && is_string( $value ) ) {
+            $trimmed = trim( $value );
+            if ( $trimmed === '' ) {
+                $value = [];
+            } elseif ( !str_starts_with( $trimmed, '[' ) && !str_starts_with( $trimmed, '{' ) ) {
+                $value = array_map( 'trim', explode( ',', $trimmed ) );
+            }
+        }
+
         try {
             $model  = $this->createModel( $tableName );
             $record = $model->find( $recordId );
@@ -49,7 +60,7 @@ class SmartyControlController extends BaseController
                 return;
             }
 
-            // Пропускаем через fill(), чтобы сработали очистка УНП, кастинг типов и валидация
+            // Пропускаем через fill(), чтобы сработали очистка УНП, приведение типов и валидация
             $record->fill( [$fieldName => $value] )->update();
 
             $this->app->json( [

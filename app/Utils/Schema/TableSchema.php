@@ -77,7 +77,67 @@ final class TableSchema
     /**
      * Подготавливает данные перед записью в БД, отсекая лишние поля и приводя типы
      */
-    public function prepareData( array $data ): array
+
+    public function prepareData( array $rawData ): array
+    {
+        $prepared = [];
+
+        foreach ( $rawData as $field => $value ) {
+            if ( !in_array( $field, $this->fields, true ) ) {
+                continue;
+            }
+
+            $phpType  = $this->fieldTypes[$field] ?? 'string';
+            $sqlType  = strtolower( $this->sqlTypes[$field] ?? '' );
+            $isSetCol = str_starts_with( $sqlType, 'set(' );
+
+            // 1. Обработка массивов (от checkbox_buttons[] и множественных селектов)
+            if ( is_array( $value ) ) {
+                // Очищаем пустые элементы
+                $cleanItems = array_values( array_filter(
+                    array_map( static fn( $v ) => trim( (string) $v ), $value ),
+                    static fn( string $v ) => $v !== ''
+                ) );
+
+                if ( $phpType === 'json' || str_starts_with( $sqlType, 'json' ) ) {
+                    $prepared[$field] = !empty( $cleanItems )
+                    ? json_encode( $cleanItems, JSON_UNESCAPED_UNICODE )
+                    : null;
+                } else {
+                    // Для колонок SET('a','b') или VARCHAR сохраняем через запятую
+                    $prepared[$field] = !empty( $cleanItems )
+                    ? implode( ',', $cleanItems )
+                    : null;
+                }
+                continue;
+            }
+
+            // 2. Если все галочки сняты и пришло пустое значение от hidden-поля
+            if ( $value === '' || $value === null ) {
+                if ( $phpType === 'bool' || $sqlType === 'tinyint(1)' ) {
+                    $prepared[$field] = 0;
+                } elseif ( array_key_exists( $field, $this->defaults ) && $this->defaults[$field] !== null && $value === '' ) {
+                    $prepared[$field] = null;
+                } else {
+                    $prepared[$field] = null;
+                }
+                continue;
+            }
+
+            // 3. Стандартное приведение скалярных типов
+            $prepared[$field] = match ( $phpType ) {
+                'bool'  => (int) ( (bool) $value ),
+                'int'   => (int) $value,
+                'float' => (float) str_replace( ',', '.', (string) $value ),
+                'json'  => is_string( $value ) ? $value : json_encode( $value, JSON_UNESCAPED_UNICODE ),
+                default => $isSetCol ? trim( (string) $value ) : (string) $value,
+            };
+        }
+
+        return $prepared;
+    }
+
+    public function prepareData_OLD( array $data ): array
     {
         if ( !empty( $this->fields ) ) {
             $data = array_intersect_key( $data, array_flip( $this->fields ) );
@@ -128,7 +188,7 @@ final class TableSchema
     /**
      * Приведение типов для строки из SimplePdo (Collection, ActiveRecord, stdClass или array)
      */
-    public function uncastRow( object | array | null $item ): object | array | null
+    public function uncastRow_OLD( object | array | null $item ): object | array | null
     {
         if ( $item === null || empty( $this->fieldTypes ) ) {
             return $item;
@@ -152,6 +212,31 @@ final class TableSchema
         }
 
         return $item;
+    }
+
+    public function uncastRow( object $record ): void
+    {
+        foreach ( $this->fields as $field ) {
+            if ( !isset( $record->$field ) || $record->$field === null ) {
+                continue;
+            }
+
+            $phpType = $this->fieldTypes[$field] ?? 'string';
+            $sqlType = strtolower( $this->sqlTypes[$field] ?? '' );
+
+            if ( $phpType === 'bool' || $sqlType === 'tinyint(1)' ) {
+                $record->$field = (bool) $record->$field;
+            } elseif ( $phpType === 'int' ) {
+                $record->$field = (int) $record->$field;
+            } elseif ( $phpType === 'float' ) {
+                $record->$field = (float) $record->$field;
+            } elseif ( ( $phpType === 'json' || str_starts_with( $sqlType, 'json' ) ) && is_string( $record->$field ) ) {
+                $decoded = json_decode( $record->$field, true );
+                if ( json_last_error() === JSON_ERROR_NONE ) {
+                    $record->$field = $decoded;
+                }
+            }
+        }
     }
 
     public function uncastMany( array $items ): array

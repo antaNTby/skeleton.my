@@ -1,0 +1,72 @@
+{* checkbox_buttons.tpl.html *}
+
+{extends file='smarty_controls/_base_control.tpl.html'}
+
+{block CONTROL_INPUT}
+    {assign var="variant" value=$btn_variant|default:'outline-primary'}
+    {assign var="useGroup" value=$btn_group|default:true}
+    {assign var="disabledOpts" value=$disabled_options|default:[]}
+
+    {if isset($options) && is_array($options) && count($options) > 0}
+        {* Режим 1: Группа кнопок множественного выбора (name="field[]") *}
+        {assign var="selectedList" value=[]}
+        {if is_array($current_value)}
+            {assign var="selectedList" value=$current_value}
+        {elseif isset($current_value) && $current_value !== ''}
+            {assign var="selectedList" value=explode(',', (string)$current_value)}
+        {/if}
+        {assign var="initialJoined" value=implode(',', $selectedList)}
+
+        <div class="{if $useGroup}btn-group btn-group-sm w-100{else}d-flex flex-wrap gap-1{/if}" role="group" aria-label="{$label|default:$fieldName|escape}">
+            {if !isset($disabled) || !$disabled}
+                <input type="hidden" name="{$fieldName|escape}" value="">
+            {/if}
+
+            {foreach $options as $optVal => $optLabel}
+                {assign var="btnId" value="`$fieldId`_`$optVal`"}
+                {assign var="isOptChecked" value=in_array((string)$optVal, $selectedList)}
+                {assign var="isOptDisabled" value=((isset($disabled) && $disabled) || in_array($optVal, $disabledOpts))}
+
+                <input
+                    type="checkbox"
+                    class="btn-check smarty-control"
+                    name="{$fieldName|escape}[]"
+                    id="{$btnId|escape}"
+                    value="{$optVal|escape}"
+                    autocomplete="off"
+                    data-initial-value="{$initialJoined|escape}"
+                    {if $isOptChecked}checked="checked"{/if}
+                    {if $isOptDisabled}disabled="disabled"{/if}
+                >
+                <label class="btn btn-sm btn-{$variant|escape}" for="{$btnId|escape}">
+                    {$optLabel|escape}
+                </label>
+            {/foreach}
+        </div>
+    {else}
+        {* Режим 2: Одиночная кнопка-переключатель для булевого поля (1 / 0) *}
+        {assign var="isChecked" value=(bool)($current_value|default:false)}
+        {assign var="btnText" value=$button_label|default:$label|default:$fieldName}
+
+        <div>
+            {if !isset($disabled) || !$disabled}
+                <input type="hidden" name="{$fieldName|escape}" value="0">
+            {/if}
+            <input
+                type="checkbox"
+                class="btn-check smarty-control"
+                id="{$fieldId|escape}"
+                name="{$fieldName|escape}"
+                value="1"
+                autocomplete="off"
+                data-initial-value="{if $isChecked}1{else}0{/if}"
+                {if $isChecked}checked="checked"{/if}
+                {if isset($disabled) && $disabled}disabled="disabled"{/if}
+                {if isset($required) && $required}required="required"{/if}
+            >
+            <label class="btn btn-sm btn-{$variant|escape}" for="{$fieldId|escape}">
+                {$btnText|escape}
+            </label>
+        </div>
+    {/if}
+{/block}
