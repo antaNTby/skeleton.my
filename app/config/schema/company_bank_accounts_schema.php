@@ -101,6 +101,12 @@ return array (
     'bic' => 'BIC',
     'bank_name' => 'Название банка',
     'note' => 'Примечание к счету',
+    'id' => 'id',
+    'currency' => 'currency',
+    'is_primary' => 'is_primary',
+    'is_active' => 'is_active',
+    'created_at' => 'created_at',
+    'updated_at' => 'updated_at',
   ),
   'labels' => 
   array (

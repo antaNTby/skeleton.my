@@ -517,6 +517,9 @@ class SchemaManager
 /**
  * Записать текущие labels и hints в реальные COMMENT колонок MySQL
  */
+/**
+ * Записать текущие labels и hints в реальные COMMENT колонок MySQL
+ */
     public function pushCommentsToDb( string $tableName ): void
     {
         $schema  = $this->get( $tableName );
@@ -538,9 +541,11 @@ class SchemaManager
                 continue;
             }
 
-            $typeSql    = (string) $col['Type'];
-            $nullSql    = ( ( $col['Null'] ?? 'YES' ) === 'NO' ) ? 'NOT NULL' : 'NULL';
-            $extraSql   = trim( (string) ( $col['Extra'] ?? '' ) );
+            $typeSql  = (string) $col['Type'];
+            $nullSql  = ( ( $col['Null'] ?? 'YES' ) === 'NO' ) ? 'NOT NULL' : 'NULL';
+            $extraRaw = (string) ( $col['Extra'] ?? '' );
+            // Вырезаем служебное слово MySQL 8 DEFAULT_GENERATED, оставляя auto_increment или on update CURRENT_TIMESTAMP
+            $extraSql   = trim( (string) preg_replace( '/\bDEFAULT_GENERATED\b/i', '', $extraRaw ) );
             $defaultVal = $col['Default'] ?? null;
 
             $defaultSql = '';
@@ -558,7 +563,6 @@ class SchemaManager
 
             $escapedComment = str_replace( "'", "''", $newComment );
 
-            // Собираем чистый ALTER TABLE без дублирования ON UPDATE / auto_increment при необходимости
             $parts = array_filter( [
                 "ALTER TABLE `{$tableName}` MODIFY COLUMN `{$field}`",
                 $typeSql,

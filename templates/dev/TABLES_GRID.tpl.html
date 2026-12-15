@@ -14,6 +14,13 @@
 
 
     <div class="d-flex align-items-center gap-1">
+        <button type="submit"
+                formaction="/dev/schema-map/comments-to-db"
+                data-operation="push-db"
+                class="btn btn-outline-primary btn-sm py-0 px-2"
+                title="Записать заголовки и подсказки в COMMENT колонок MySQL"> В БД
+        </button>
+
         <button type="submit" data-operation="sync-table"
                 formaction="/dev/schema-map/sync-table"
                 class="btn btn-outline-secondary btn-sm py-0 px-2"

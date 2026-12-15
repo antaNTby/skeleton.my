@@ -97,6 +97,8 @@ return array (
     'contact_person' => 'ФИО ответственного лица',
     'is_primary' => 'Является ли контакт основным',
     'note' => 'Примечание',
+    'id' => 'id',
+    'address_type' => 'address_type',
   ),
   'labels' => 
   array (

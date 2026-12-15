@@ -86,6 +86,13 @@ return array (
   array (
     'seller_id' => 'Компания-продавец',
     'buyer_id' => 'Компания-покупатель',
+    'id' => 'id',
+    'status' => 'status',
+    'total_amount' => 'total_amount',
+    'currency' => 'currency',
+    'description' => 'description',
+    'created_at' => 'created_at',
+    'updated_at' => 'updated_at',
   ),
   'labels' => 
   array (
