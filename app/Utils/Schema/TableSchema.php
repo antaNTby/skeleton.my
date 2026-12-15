@@ -21,11 +21,11 @@ final class TableSchema
         public array           $notNullFields = [],
         public readonly array  $fieldTypes = [],
         public readonly array  $sqlTypes = [],
-        public readonly array  $comments = [],
+        public array           $comments = [],
         public array           $labels = [],
         public array           $hints = [],
         public readonly array  $defaults = [],
-        public readonly bool   $hasRelations = false,
+        public bool            $hasRelations = false,
     ) {
     }
 
