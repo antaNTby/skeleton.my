@@ -84,7 +84,8 @@
                 <thead class="table-light">
                     <tr>
                         {foreach $schema->displayedFields as $field}
-                            {assign var="colTitle" value=$schema->comments[$field]|default:$field}
+                            {assign var="colTitle" value=$schema->labels[$field]|default:$field}
+                            {assign var="colHint" value=$schema->hints[$field]|default:$field}
                             {if $colTitle === ''}{assign var="colTitle" value=$field}{/if}
 
                             <th class="py-2 {if $field === $schema->displayedFields[0]}ps-3{/if} {if ($schema->fieldTypes[$field]|default:'') === 'int' || ($schema->fieldTypes[$field]|default:'') === 'float'}text-end{/if}">
@@ -98,7 +99,7 @@
                                         {/if}
                                     </a>
                                 {else}
-                                    <span title="{$field|escape}">{$colTitle|escape}</span>
+                                    <span title="{$field|escape} - {$colHint|escape}">{$colTitle|escape}</span>
                                 {/if}
                             </th>
                         {/foreach}

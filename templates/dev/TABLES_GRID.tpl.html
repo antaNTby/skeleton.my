@@ -1,15 +1,18 @@
 {block TABLES_GRID}
-<div class="row row-cols-1 row-cols-xl-2 g-3" id="tablesGrid">
+<div class="row row-cols-1 g-3" id="tablesGrid">{*   row-cols-xl-2 *}
     {foreach $tables as $table}
     <div class="col table-card-col" data-table="{$table.name|escape}">
         <form method="post" action="/dev/schema-map/update" class="h-100 m-0 border border-1 border-opacity-50 shadow-lg">
             <input type="hidden" name="table" value="{$table.name|escape}">
             <div class="bg-body-primary d-flex justify-content-between align-items-center p-2">
                 <div class="d-flex align-items-center gap-2">
+                    <a href="/MySubs/{$table.name|escape}">
+
                     <span class="font-monospace fw-bold text-body">{$table.name|escape}</span>
                     <span class="badge rounded-pill text-bg-light border text-body-secondary">
                         полей: {$table.fields|count}
                     </span>
+                    </a>
                 </div>
 
 

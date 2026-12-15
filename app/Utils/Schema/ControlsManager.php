@@ -281,11 +281,11 @@ class ControlsManager
         return $controls;
     }
 
-    /**
-     * Собрать набор контролов для панели фильтров таблицы
-     *
-     * @return array<string, SmartyControl>
-     */
+/**
+ * Собрать набор контролов для панели фильтров таблицы
+ *
+ * @return array<string, SmartyControl>
+ */
     public function buildForFilters(
         TableSchema $schema,
         array       $activeFilters = [],
@@ -296,12 +296,10 @@ class ControlsManager
         foreach ( $schema->filterFields as $field ) {
             $currentVal = $activeFilters[$field] ?? null;
             $phpType    = $schema->fieldTypes[$field] ?? 'string';
-            // В ControlsManager::createForField():
-            $comment                        = $schema->comments[$fieldName] ?? '';
-            [$fallbackLabel, $fallbackHint] = $this->splitLabelAndHint( $comment, $fieldName );
+            $comment    = $schema->comments[$field] ?? '';
 
-            $label = ( $schema->labels[$fieldName] ?? '' ) !== '' ? $schema->labels[$fieldName] : $fallbackLabel;
-            $hint  = $schema->hints[$fieldName] ?? $fallbackHint;
+            [$fallbackLabel] = $this->schemaManager->splitLabelAndHint( $comment, $field );
+            $label           = ( $schema->labels[$field] ?? '' ) !== '' ? $schema->labels[$field] : $fallbackLabel;
 
             $overrides = [
                 'name' => "filter[{$field}]",
@@ -309,6 +307,7 @@ class ControlsManager
                 'label'         => $label,
                 'hint'          => '',
                 'required'      => false,
+                'inline_save'   => false,
             ];
 
             if ( isset( $selectOptions[$field] ) ) {

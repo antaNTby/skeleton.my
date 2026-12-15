@@ -21,15 +21,10 @@ return array (
   ),
   'displayed_fields' => 
   array (
-    0 => 'id',
-    1 => 'bank_name',
-    2 => 'bic_code',
-    3 => 'unp',
-    4 => 'address',
-    5 => 'phone_fax',
-    6 => 'website',
-    7 => 'is_deprecated',
-    8 => 'note',
+    0 => 'bank_name',
+    1 => 'bic_code',
+    2 => 'unp',
+    3 => 'address',
   ),
   'filter_fields' => 
   array (
@@ -86,18 +81,27 @@ return array (
   ),
   'comments' => 
   array (
+    'id' => 'id',
+    'bank_name' => 'Название',
+    'bic_code' => 'BIC',
+    'unp' => 'УНП Банка',
+    'address' => 'Адрес Банка',
+    'phone_fax' => 'Телефоны',
+    'website' => 'Сайт',
+    'is_deprecated' => 'Устарел',
+    'note' => 'Пометки',
   ),
   'labels' => 
   array (
     'id' => 'id',
-    'bank_name' => 'bank_name',
-    'bic_code' => 'bic_code',
-    'unp' => 'unp',
-    'address' => 'address',
-    'phone_fax' => 'phone_fax',
-    'website' => 'website',
-    'is_deprecated' => 'is_deprecated',
-    'note' => 'note',
+    'bank_name' => 'Название',
+    'bic_code' => 'BIC',
+    'unp' => 'УНП Банка',
+    'address' => 'Адрес Банка',
+    'phone_fax' => 'Телефоны',
+    'website' => 'Сайт',
+    'is_deprecated' => 'Устарел',
+    'note' => 'Пометки',
   ),
   'hints' => 
   array (
