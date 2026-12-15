@@ -56,14 +56,12 @@ return array (
     0 => 'username',
     1 => 'email',
     2 => 'password_hash',
-    3 => 'password_raw',
   ),
   'not_null_fields' => 
   array (
     0 => 'username',
     1 => 'email',
     2 => 'password_hash',
-    3 => 'password_raw',
   ),
   'field_types' => 
   array (
@@ -93,6 +91,16 @@ return array (
   ),
   'comments' => 
   array (
+    'id' => 'id',
+    'username' => 'username',
+    'email' => 'email',
+    'password_hash' => 'password_hash',
+    'password_raw' => 'password_raw',
+    'is_active' => 'is_active',
+    'login_count' => 'login_count',
+    'role' => 'role',
+    'created_at' => 'created_at',
+    'last_login' => 'last_login',
   ),
   'labels' => 
   array (
