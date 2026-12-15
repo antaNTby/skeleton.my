@@ -3,14 +3,14 @@
 return array (
   '__dict_banks' => 
   array (
-    'id' => 'badge',
+    'id' => 'hidden',
     'bank_name' => 'textarea',
     'bic_code' => 'input_text',
     'unp' => 'input_unp',
     'address' => 'textarea',
     'phone_fax' => 'input_text',
     'website' => 'input_text',
-    'is_deprecated' => 'checkbox',
+    'is_deprecated' => 'switch',
     'note' => 'textarea',
   ),
   '__dict_opf' => 
@@ -25,9 +25,9 @@ return array (
   array (
     'id' => 'hidden',
     'table_name' => 'input_text',
-    'record_id' => 'input_number',
+    'record_id' => 'input_text',
     'action' => 'input_text',
-    'user_id' => 'select_search',
+    'user_id' => 'select',
     'payload' => 'textarea',
     'created_at' => 'input_datetime',
   ),
@@ -60,9 +60,9 @@ return array (
     'iban' => 'input_text',
     'bic' => 'input_text',
     'bank_name' => 'input_text',
-    'currency' => 'input_datalist',
-    'is_primary' => 'checkbox_buttons',
-    'is_active' => 'checkbox_buttons',
+    'currency' => 'input_text',
+    'is_primary' => 'switch',
+    'is_active' => 'switch',
     'note' => 'input_text',
     'created_at' => 'input_datetime',
     'updated_at' => 'input_datetime',
@@ -71,7 +71,7 @@ return array (
   array (
     'id' => 'hidden',
     'company_id' => 'select',
-    'address_type' => 'radio_buttons',
+    'address_type' => 'select',
     'address_text' => 'textarea',
     'phone' => 'input_text',
     'email' => 'input_email',
@@ -115,8 +115,8 @@ return array (
   'orders' => 
   array (
     'id' => 'hidden',
-    'seller_id' => 'select_search',
-    'buyer_id' => 'select_search',
+    'seller_id' => 'select',
+    'buyer_id' => 'select',
     'status' => 'select',
     'total_amount' => 'input_number',
     'currency' => 'input_text',

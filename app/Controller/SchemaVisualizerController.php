@@ -47,10 +47,14 @@ class SchemaVisualizerController extends BaseController
                 'fieldTypes'   => $schema->fieldTypes,
                 'sqlTypes'     => $schema->sqlTypes,
                 'comments'     => $schema->comments,
+                'labels'       => $schema->labels,
+                'hints'        => $schema->hints,
                 'defaults'     => $schema->defaults,
                 'fkColumns'    => $fkColumns,
                 'hasRelations' => !empty( $relations ),
                 'relations'    => $relations,
+                'labels'       => $schema->labels,
+                'hints'        => $schema->hints,
             ];
         }
 
@@ -83,6 +87,11 @@ class SchemaVisualizerController extends BaseController
         $sort      = is_array( $post['sort_fields'] ?? null ) ? $post['sort_fields'] : [];
         $required  = is_array( $post['required_fields'] ?? null ) ? $post['required_fields'] : [];
         $controls  = is_array( $post['controls'] ?? null ) ? $post['controls'] : [];
+
+// В update(): сохраняем labels и hints в кэш вместе с остальными настройками таблицы
+        $labels = is_array( $post['labels'] ?? null ) ? $post['labels'] : [];
+        $hints  = is_array( $post['hints'] ?? null ) ? $post['hints'] : [];
+        $this->schemaManager->updateLabelsAndHints( $tableName, $labels, $hints );
 
         try {
             $this->schemaManager->updateFieldSettings(
@@ -323,4 +332,52 @@ class SchemaVisualizerController extends BaseController
         }
         $this->app->redirect( '/dev/schema-map' );
     }
+
+// Новый метод: POST /dev/schema-map/comments-from-db («Прочитать из БД»)
+    public function commentsFromDb(): void
+    {
+        $post      = $this->app->request()->data->getData();
+        $tableName = trim( (string) ( $post['table'] ?? '' ) );
+
+        if ( $tableName === '' || !$this->schemaManager->has( $tableName ) ) {
+            $this->respondJsonOrRedirect( ['success' => false, 'message' => 'Таблица не найдена'], 404 );
+
+            return;
+        }
+
+        $this->schemaManager->reloadCommentsFromDb( $tableName );
+        $this->respondJsonOrRedirect( [
+            'success' => true,
+            'message' => "Комментарии для «{$tableName}» прочитаны из БД в конфигурацию",
+        ] );
+    }
+
+// Новый метод: POST /dev/schema-map/comments-to-db («Сохранить в БД»)
+    public function commentsToDb(): void
+    {
+        $post      = $this->app->request()->data->getData();
+        $tableName = trim( (string) ( $post['table'] ?? '' ) );
+
+        if ( $tableName === '' || !$this->schemaManager->has( $tableName ) ) {
+            $this->respondJsonOrRedirect( ['success' => false, 'message' => 'Таблица не найдена'], 404 );
+
+            return;
+        }
+
+        try {
+            // Сначала сохраняем текущие значения из формы в кэш, затем записываем в MySQL
+            $labels = is_array( $post['labels'] ?? null ) ? $post['labels'] : [];
+            $hints  = is_array( $post['hints'] ?? null ) ? $post['hints'] : [];
+            $this->schemaManager->updateLabelsAndHints( $tableName, $labels, $hints );
+            $this->schemaManager->pushCommentsToDb( $tableName );
+
+            $this->respondJsonOrRedirect( [
+                'success' => true,
+                'message' => "Комментарии для «{$tableName}» записаны в структуру БД (ALTER TABLE)",
+            ] );
+        } catch ( Throwable $e ) {
+            $this->respondJsonOrRedirect( ['success' => false, 'message' => $e->getMessage()], 500 );
+        }
+    }
+
 }

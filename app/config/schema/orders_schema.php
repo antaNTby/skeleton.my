@@ -87,6 +87,30 @@ return array (
     'seller_id' => 'Компания-продавец',
     'buyer_id' => 'Компания-покупатель',
   ),
+  'labels' => 
+  array (
+    'id' => 'id',
+    'seller_id' => 'Компания-продавец',
+    'buyer_id' => 'Компания-покупатель',
+    'status' => 'status',
+    'total_amount' => 'total_amount',
+    'currency' => 'currency',
+    'description' => 'description',
+    'created_at' => 'created_at',
+    'updated_at' => 'updated_at',
+  ),
+  'hints' => 
+  array (
+    'id' => '',
+    'seller_id' => '',
+    'buyer_id' => '',
+    'status' => '',
+    'total_amount' => '',
+    'currency' => '',
+    'description' => '',
+    'created_at' => '',
+    'updated_at' => '',
+  ),
   'defaults' => 
   array (
     'id' => NULL,

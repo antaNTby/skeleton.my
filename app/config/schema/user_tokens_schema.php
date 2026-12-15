@@ -87,6 +87,30 @@ return array (
   'comments' => 
   array (
   ),
+  'labels' => 
+  array (
+    'id' => 'id',
+    'user_id' => 'user_id',
+    'token_hash' => 'token_hash',
+    'user_agent' => 'user_agent',
+    'created_ip' => 'created_ip',
+    'expires_at' => 'expires_at',
+    'created_at' => 'created_at',
+    'last_used_at' => 'last_used_at',
+    'rotated_at' => 'rotated_at',
+  ),
+  'hints' => 
+  array (
+    'id' => '',
+    'user_id' => '',
+    'token_hash' => '',
+    'user_agent' => '',
+    'created_ip' => '',
+    'expires_at' => '',
+    'created_at' => '',
+    'last_used_at' => '',
+    'rotated_at' => '',
+  ),
   'defaults' => 
   array (
     'id' => NULL,

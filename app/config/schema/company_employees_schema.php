@@ -113,6 +113,36 @@ return array (
     'is_active' => 'Действующий ли руководитель',
     'note' => 'Примечание',
   ),
+  'labels' => 
+  array (
+    'id' => 'id',
+    'company_id' => 'Ссылка на организацию',
+    'unp' => 'УНП организации для документов',
+    'title_nom' => 'Должность',
+    'title_gen' => 'Должность',
+    'name_nom' => 'ФИО',
+    'name_gen' => 'ФИО',
+    'reason' => 'Основание полномочий',
+    'gender' => 'Пол',
+    'credits' => 'Контактные данные сотрудника',
+    'is_active' => 'Действующий ли руководитель',
+    'note' => 'Примечание',
+  ),
+  'hints' => 
+  array (
+    'id' => '',
+    'company_id' => '',
+    'unp' => '',
+    'title_nom' => 'Им. падеж',
+    'title_gen' => 'Род. падеж',
+    'name_nom' => 'Им. падеж',
+    'name_gen' => 'Род. падеж',
+    'reason' => '',
+    'gender' => '',
+    'credits' => '',
+    'is_active' => '',
+    'note' => '',
+  ),
   'defaults' => 
   array (
     'id' => NULL,

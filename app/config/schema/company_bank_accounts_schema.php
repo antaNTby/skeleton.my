@@ -102,6 +102,34 @@ return array (
     'bank_name' => 'Название банка',
     'note' => 'Примечание к счету',
   ),
+  'labels' => 
+  array (
+    'id' => 'id',
+    'company_id' => 'Ссылка на компанию. NULL - если компания удалена',
+    'iban' => 'IBAN',
+    'bic' => 'BIC',
+    'bank_name' => 'Название банка',
+    'currency' => 'currency',
+    'is_primary' => 'is_primary',
+    'is_active' => 'is_active',
+    'note' => 'Примечание к счету',
+    'created_at' => 'created_at',
+    'updated_at' => 'updated_at',
+  ),
+  'hints' => 
+  array (
+    'id' => '',
+    'company_id' => '',
+    'iban' => '',
+    'bic' => '',
+    'bank_name' => '',
+    'currency' => '',
+    'is_primary' => '',
+    'is_active' => '',
+    'note' => '',
+    'created_at' => '',
+    'updated_at' => '',
+  ),
   'defaults' => 
   array (
     'id' => NULL,

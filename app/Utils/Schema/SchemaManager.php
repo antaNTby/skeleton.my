@@ -106,6 +106,8 @@ class SchemaManager
         $fieldTypes      = [];
         $sqlTypes        = [];
         $comments        = [];
+        $labels          = [];
+        $hints           = [];
         $defaults        = [];
         $dbNotNullFields = [];
         $detectedPk      = $primaryKey;
@@ -135,6 +137,19 @@ class SchemaManager
             // Поле обязательно в форме, если NOT NULL, нет DEFAULT и не auto_increment
             if ( ( $column['Null'] ?? 'YES' ) === 'NO' && $defaultVal === null && !$isAutoInc && !$isPri ) {
                 $dbNotNullFields[] = $fieldName;
+            }
+        }
+// Сразу после закрывающей скобки } цикла foreach ($columns as $column):
+        foreach ( $fields as $fieldName ) {
+            $rawComment             = $comments[$fieldName] ?? '';
+            [$autoLabel, $autoHint] = self::splitLabelAndHint( $rawComment, $fieldName );
+
+            if ( $existingSchema !== null && !empty( $existingSchema->labels ) && array_key_exists( $fieldName, $existingSchema->labels ) ) {
+                $labels[$fieldName] = $existingSchema->labels[$fieldName];
+                $hints[$fieldName]  = $existingSchema->hints[$fieldName] ?? '';
+            } else {
+                $labels[$fieldName] = $autoLabel;
+                $hints[$fieldName]  = $autoHint;
             }
         }
 
@@ -195,6 +210,8 @@ class SchemaManager
             fieldTypes: $fieldTypes,
             sqlTypes: $sqlTypes,
             comments: $comments,
+            labels: $labels,
+            hints: $hints,
             defaults: $defaults,
             hasRelations: $this->relationManager->hasRelations( $tableName ),
         );
@@ -442,6 +459,151 @@ class SchemaManager
         $this->schemas[$tableName] = $schema;
 
         return $schema;
+    }
+
+/**
+ * Сохранить изменённые label и hint только в PHP-кэш схемы
+ */
+    public function updateLabelsAndHints(
+        string $tableName,
+        array  $labels,
+        array  $hints
+    ): TableSchema {
+        $schema = $this->get( $tableName );
+
+        foreach ( $schema->fields as $field ) {
+            if ( array_key_exists( $field, $labels ) ) {
+                $schema->labels[$field] = trim( (string) $labels[$field] );
+            }
+            if ( array_key_exists( $field, $hints ) ) {
+                $schema->hints[$field] = trim( (string) $hints[$field] );
+            }
+            $schema->comments[$field] = $this->buildDbComment(
+                $schema->labels[$field] ?? '',
+                $schema->hints[$field] ?? ''
+            );
+        }
+
+        $this->saveToCache( $schema );
+        $this->schemas[$tableName] = $schema;
+
+        return $schema;
+    }
+
+/**
+ * Принудительно перечитать COMMENT из БД и перезаписать labels/hints в кэше
+ */
+    public function reloadCommentsFromDb( string $tableName ): TableSchema
+    {
+        $schema  = $this->get( $tableName );
+        $columns = $this->db->fetchAll( "SHOW FULL COLUMNS FROM `{$tableName}`" );
+
+        foreach ( $columns as $col ) {
+            $field   = (string) $col['Field'];
+            $comment = trim( (string) ( $col['Comment'] ?? '' ) );
+
+            $schema->comments[$field] = $comment;
+            [$lbl, $hnt]              = $this->splitLabelAndHint( $comment, $field );
+            $schema->labels[$field]   = $lbl;
+            $schema->hints[$field]    = $hnt;
+        }
+
+        $this->saveToCache( $schema );
+        $this->schemas[$tableName] = $schema;
+
+        return $schema;
+    }
+
+/**
+ * Записать текущие labels и hints в реальные COMMENT колонок MySQL
+ */
+    public function pushCommentsToDb( string $tableName ): void
+    {
+        $schema  = $this->get( $tableName );
+        $columns = $this->db->fetchAll( "SHOW FULL COLUMNS FROM `{$tableName}`" );
+
+        foreach ( $columns as $col ) {
+            $field = (string) $col['Field'];
+            if ( !in_array( $field, $schema->fields, true ) ) {
+                continue;
+            }
+
+            $newComment = $this->buildDbComment(
+                $schema->labels[$field] ?? '',
+                $schema->hints[$field] ?? ''
+            );
+
+            // Пропускаем колонки, у которых комментарий в БД уже совпадает
+            if ( $newComment === trim( (string) ( $col['Comment'] ?? '' ) ) ) {
+                continue;
+            }
+
+            $typeSql    = (string) $col['Type'];
+            $nullSql    = ( ( $col['Null'] ?? 'YES' ) === 'NO' ) ? 'NOT NULL' : 'NULL';
+            $extraSql   = trim( (string) ( $col['Extra'] ?? '' ) );
+            $defaultVal = $col['Default'] ?? null;
+
+            $defaultSql = '';
+            if ( $defaultVal !== null ) {
+                $upperDef = strtoupper( (string) $defaultVal );
+                if ( $upperDef === 'CURRENT_TIMESTAMP' || str_starts_with( $upperDef, 'CURRENT_TIMESTAMP(' ) ) {
+                    $defaultSql = "DEFAULT {$defaultVal}";
+                } else {
+                    $escapedDef = str_replace( "'", "''", (string) $defaultVal );
+                    $defaultSql = "DEFAULT '{$escapedDef}'";
+                }
+            } elseif ( $nullSql === 'NULL' && !str_contains( strtolower( $extraSql ), 'auto_increment' ) ) {
+                $defaultSql = 'DEFAULT NULL';
+            }
+
+            $escapedComment = str_replace( "'", "''", $newComment );
+
+            // Собираем чистый ALTER TABLE без дублирования ON UPDATE / auto_increment при необходимости
+            $parts = array_filter( [
+                "ALTER TABLE `{$tableName}` MODIFY COLUMN `{$field}`",
+                $typeSql,
+                $nullSql,
+                $defaultSql,
+                $extraSql,
+                "COMMENT '{$escapedComment}'",
+            ] );
+
+            $this->db->runQuery( implode( ' ', $parts ) );
+            $schema->comments[$field] = $newComment;
+        }
+
+        $this->saveToCache( $schema );
+        $this->schemas[$tableName] = $schema;
+    }
+
+    public function splitLabelAndHint(
+        string $comment,
+        string $fallbackField = ''
+    ): array {
+        $comment = trim( $comment );
+        if ( $comment === '' ) {
+            return [$fallbackField, ''];
+        }
+
+        if ( preg_match( '/^(.+?)\s*\((.+)\)$/u', $comment, $m ) ) {
+            return [trim( $m[1] ), trim( $m[2] )];
+        }
+
+        return [$comment, ''];
+    }
+
+    public function buildDbComment(
+        string $label,
+        string $hint
+    ): string {
+        $label = trim( $label );
+        $hint  = trim( $hint );
+
+        if ( $label !== '' && $hint !== '' ) {
+            return "{$label} ({$hint})";
+        }
+
+        return $label !== '' ? $label : $hint;
     }
 
 }

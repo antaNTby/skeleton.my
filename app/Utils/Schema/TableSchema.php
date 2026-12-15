@@ -22,6 +22,8 @@ final class TableSchema
         public readonly array  $fieldTypes = [],
         public readonly array  $sqlTypes = [],
         public readonly array  $comments = [],
+        public array           $labels = [],
+        public array           $hints = [],
         public readonly array  $defaults = [],
         public readonly bool   $hasRelations = false,
     ) {
@@ -45,6 +47,8 @@ final class TableSchema
             fieldTypes: $data['field_types'] ?? [],
             sqlTypes: $data['sql_types'] ?? [],
             comments: $data['comments'] ?? [],
+            labels: $data['labels'] ?? [],
+            hints: $data['hints'] ?? [],
             defaults: $data['defaults'] ?? [],
             hasRelations: (bool) ( $data['relations'] ?? false ),
         );
@@ -68,6 +72,8 @@ final class TableSchema
             'field_types'      => $this->fieldTypes,
             'sql_types'        => $this->sqlTypes,
             'comments'         => $this->comments,
+            'labels'           => $this->labels,
+            'hints'            => $this->hints,
             'defaults'         => $this->defaults,
             'relations'        => $this->hasRelations,
         ];

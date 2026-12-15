@@ -98,6 +98,32 @@ return array (
     'is_primary' => 'Является ли контакт основным',
     'note' => 'Примечание',
   ),
+  'labels' => 
+  array (
+    'id' => 'id',
+    'company_id' => 'Ссылка на организацию',
+    'address_type' => 'address_type',
+    'address_text' => 'Полный адрес текстом',
+    'phone' => 'Телефон для связи',
+    'email' => 'Электронная почта',
+    'other' => 'Прочие данные',
+    'contact_person' => 'ФИО ответственного лица',
+    'is_primary' => 'Является ли контакт основным',
+    'note' => 'Примечание',
+  ),
+  'hints' => 
+  array (
+    'id' => '',
+    'company_id' => '',
+    'address_type' => '',
+    'address_text' => '',
+    'phone' => '',
+    'email' => '',
+    'other' => '',
+    'contact_person' => '',
+    'is_primary' => '',
+    'note' => '',
+  ),
   'defaults' => 
   array (
     'id' => NULL,

@@ -29,27 +29,6 @@ $router->post( '/dev/relations/delete', [RelationVisualizerController::class, 'd
 $router->post( '/dev/relations/sync', [RelationVisualizerController::class, 'sync'] );
 $router->post( '/dev/schema-map/reset-controls', [SchemaVisualizerController::class, 'resetControls'] );
 
-##### // 1. Страница визуализации (можно ограничить только для dev-окружения)
-##### Flight::route( 'GET /dev/schema-map', function () use ( $container ) {
-#####     /** @var SchemaManager $schemaManager */
-#####     $schemaManager = $container->get( SchemaManager::class );
-#####     /** @var RelationManager $relationManager */
-#####     $relationManager = $container->get( RelationManager::class );
-#####
-#####     $mermaidCode = buildMermaidErDiagram( $schemaManager, $relationManager );
-#####     $tablesData  = [];
-#####
-#####     foreach ( $schemaManager->all() as $tableName => $schema ) {
-#####         $tablesData[$tableName] = [
-#####             'schema'    => $schema->toArray(),
-#####             'relations' => $relationManager->forTable( $tableName ),
-#####         ];
-#####     }
-#####
-#####     // Отдаём автономную HTML-страницу (можно вынести в Latte / PHP-шаблон)
-#####     renderSchemaVisualizerView( $mermaidCode, $tablesData );
-##### } );
-
 Flight::route( 'GET /dev/schema-map', [SchemaVisualizerController::class, 'index'] );
 Flight::route( 'GET /dev/schema-diagram', [SchemaVisualizerController::class, 'diagram'] );
 Flight::route( 'GET /dev/schema-map/clear-cache', [SchemaVisualizerController::class, 'clearSchemasCache'] );
@@ -57,6 +36,9 @@ Flight::route( 'GET /dev/schema-map/clear-cache', [SchemaVisualizerController::c
 Flight::route( 'POST /dev/schema-map/sync', [SchemaVisualizerController::class, 'sync'] );
 Flight::route( 'POST /dev/schema-map/sync-table', [SchemaVisualizerController::class, 'syncTable'] );
 Flight::route( 'POST /dev/schema-map/update', [SchemaVisualizerController::class, 'update'] );
+
+$router->post( '/dev/schema-map/comments-from-db', [SchemaVisualizerController::class, 'commentsFromDb'] );
+$router->post( '/dev/schema-map/comments-to-db', [SchemaVisualizerController::class, 'commentsToDb'] );
 
 Flight::route( 'GET /MySubs/@table', [MySubModelController::class, 'index'] );
 Flight::route( 'GET /MySubs/@table/create', [MySubModelController::class, 'create'] );

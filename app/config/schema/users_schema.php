@@ -94,6 +94,32 @@ return array (
   'comments' => 
   array (
   ),
+  'labels' => 
+  array (
+    'id' => 'id',
+    'username' => 'username',
+    'email' => 'email',
+    'password_hash' => 'password_hash',
+    'password_raw' => 'password_raw',
+    'is_active' => 'is_active',
+    'login_count' => 'login_count',
+    'role' => 'role',
+    'created_at' => 'created_at',
+    'last_login' => 'last_login',
+  ),
+  'hints' => 
+  array (
+    'id' => '',
+    'username' => '',
+    'email' => '',
+    'password_hash' => '',
+    'password_raw' => '',
+    'is_active' => '',
+    'login_count' => '',
+    'role' => '',
+    'created_at' => '',
+    'last_login' => '',
+  ),
   'defaults' => 
   array (
     'id' => NULL,

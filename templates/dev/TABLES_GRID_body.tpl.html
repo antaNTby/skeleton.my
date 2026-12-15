@@ -17,7 +17,26 @@
                           title="{if $fieldComment !== ''}{$fieldComment|escape}{/if}{if $fieldComment !== '' && $fieldDefault !== null} | {/if}{if $fieldDefault !== null}Default: {$fieldDefault|escape}{/if}"
                           style="cursor: help;"
                       {/if}>
-                    {$field|escape}
+
+<div class="d-flex flex-row align-items-center gap-1 mt-1">
+    <label class="form-label small fw-semibold mb-0 text-nowrap" for="{$fieldId|escape}">
+        {$field|escape}
+    </label>
+    <input type="text"
+           name="labels[{$field|escape}]"
+           value="{$table.labels[$field]|default:$field|escape}"
+           class="form-control form-control-sm py-0 px-1"
+           style="font-size: 0.72rem; flex: 1 1 60%; min-width: 90px;"
+           placeholder="Заголовок (label)">
+    <input type="text"
+           name="hints[{$field|escape}]"
+           value="{$table.hints[$field]|default:''|escape}"
+           class="form-control form-control-sm py-0 px-1 text-body-secondary"
+           style="font-size: 0.68rem; flex: 1 1 40%; min-width: 80px;"
+           placeholder="Подсказка (hint)">
+</div>
+
+
 
 
 

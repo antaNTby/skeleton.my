@@ -65,6 +65,22 @@ return array (
   'comments' => 
   array (
   ),
+  'labels' => 
+  array (
+    'id' => 'id',
+    'short_name' => 'short_name',
+    'full_name' => 'full_name',
+    'custom_name' => 'custom_name',
+    'opf_type' => 'opf_type',
+  ),
+  'hints' => 
+  array (
+    'id' => '',
+    'short_name' => '',
+    'full_name' => '',
+    'custom_name' => '',
+    'opf_type' => '',
+  ),
   'defaults' => 
   array (
     'id' => NULL,

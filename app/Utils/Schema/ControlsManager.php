@@ -296,7 +296,12 @@ class ControlsManager
         foreach ( $schema->filterFields as $field ) {
             $currentVal = $activeFilters[$field] ?? null;
             $phpType    = $schema->fieldTypes[$field] ?? 'string';
-            $label      = ( $schema->comments[$field] ?? '' ) !== '' ? $schema->comments[$field] : $field;
+            // В ControlsManager::createForField():
+            $comment                        = $schema->comments[$fieldName] ?? '';
+            [$fallbackLabel, $fallbackHint] = $this->splitLabelAndHint( $comment, $fieldName );
+
+            $label = ( $schema->labels[$fieldName] ?? '' ) !== '' ? $schema->labels[$fieldName] : $fallbackLabel;
+            $hint  = $schema->hints[$fieldName] ?? $fallbackHint;
 
             $overrides = [
                 'name' => "filter[{$field}]",
@@ -332,12 +337,18 @@ class ControlsManager
         mixed       $value = null,
         array       $overrides = []
     ): SmartyControl {
-        $phpType  = $schema->fieldTypes[$fieldName] ?? 'string';
-        $sqlType  = strtolower( $schema->sqlTypes[$fieldName] ?? '' );
-        $comment  = $schema->comments[$fieldName] ?? '';
-        $required = in_array( $fieldName, $schema->requiredFields, true );
+        $phpType = $schema->fieldTypes[$fieldName] ?? 'string';
+        $sqlType = strtolower( $schema->sqlTypes[$fieldName] ?? '' );
+        // В ControlsManager::createForField():
+        $comment = $schema->comments[$fieldName] ?? '';
 
-        [$label, $hint] = $this->splitLabelAndHint( $comment, $fieldName );
+// Стало:
+        [$fallbackLabel, $fallbackHint] = $this->schemaManager->splitLabelAndHint( $comment, $fieldName );
+
+        $label = ( $schema->labels[$fieldName] ?? '' ) !== '' ? $schema->labels[$fieldName] : $fallbackLabel;
+        $hint  = $schema->hints[$fieldName] ?? $fallbackHint;
+
+        $required = in_array( $fieldName, $schema->requiredFields, true );
 
         // Приоритет: явный override -> сохранённый/автоопределённый тип из кэша
         $detectedType = $overrides['controlType'] ?? $this->getControlType( $schema->tableName, $fieldName );

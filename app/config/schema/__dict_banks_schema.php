@@ -87,6 +87,30 @@ return array (
   'comments' => 
   array (
   ),
+  'labels' => 
+  array (
+    'id' => 'id',
+    'bank_name' => 'bank_name',
+    'bic_code' => 'bic_code',
+    'unp' => 'unp',
+    'address' => 'address',
+    'phone_fax' => 'phone_fax',
+    'website' => 'website',
+    'is_deprecated' => 'is_deprecated',
+    'note' => 'note',
+  ),
+  'hints' => 
+  array (
+    'id' => '',
+    'bank_name' => '',
+    'bic_code' => '',
+    'unp' => '',
+    'address' => '',
+    'phone_fax' => '',
+    'website' => '',
+    'is_deprecated' => '',
+    'note' => '',
+  ),
   'defaults' => 
   array (
     'id' => NULL,

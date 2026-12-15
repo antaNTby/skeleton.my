@@ -88,26 +88,6 @@ trait ControlsDetectorTrait
         return [];
     }
 
-    /**
-     * Разделяет комментарий колонки вида "Заголовок (Подсказка в скобках)" на label и hint
-     *
-     * @return array{0: string, 1: string}
-     */
-    protected function splitLabelAndHint(
-        string $comment,
-        string $fallback
-    ): array {
-        if ( $comment === '' ) {
-            return [$fallback, ''];
-        }
-
-        if ( preg_match( '/^(.+?)\s*\((.+)\)$/u', $comment, $m ) ) {
-            return [trim( $m[1] ), trim( $m[2] )];
-        }
-
-        return [$comment, ''];
-    }
-
     protected function parseEnumOptions( string $rawSqlType ): array
     {
         if ( !preg_match( '/^enum\((.+)\)$/i', trim( $rawSqlType ), $matches ) ) {

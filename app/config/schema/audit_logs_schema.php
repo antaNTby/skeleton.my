@@ -79,6 +79,26 @@ return array (
   'comments' => 
   array (
   ),
+  'labels' => 
+  array (
+    'id' => 'id',
+    'table_name' => 'table_name',
+    'record_id' => 'record_id',
+    'action' => 'action',
+    'user_id' => 'user_id',
+    'payload' => 'payload',
+    'created_at' => 'created_at',
+  ),
+  'hints' => 
+  array (
+    'id' => '',
+    'table_name' => '',
+    'record_id' => '',
+    'action' => '',
+    'user_id' => '',
+    'payload' => '',
+    'created_at' => '',
+  ),
   'defaults' => 
   array (
     'id' => NULL,
