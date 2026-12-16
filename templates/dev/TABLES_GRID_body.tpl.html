@@ -95,18 +95,9 @@
             <input class="form-check-input m-0" type="checkbox" name="sort_fields[]" data-col-item="sort" value="{$field|escape}"{if isset($table.sortMap[$field])} checked{/if}>
         </td>
 
-        {* 7. Обязательное поле (required_fields) *}
-        <td class="py-1 user-select-none text-center border-end border-secondary-subtle">
-            {if $isDbNotNull}
-                <input type="hidden" name="required_fields[]" value="{$field|escape}">
-                <input class="form-check-input m-0" type="checkbox" checked disabled title="Обязательно на уровне БД (NOT NULL)">
-            {else}
-                <input class="form-check-input m-0" type="checkbox" name="required_fields[]" data-col-item="required" value="{$field|escape}"{if $isRequired} checked{/if}>
-            {/if}
-        </td>
 
-        {* 8. Выбор типа контрола (SmartyControl) *}
-        <td class="pe-3 py-1">
+        {* 7. Выбор типа контрола (SmartyControl) *}
+        <td class="pe-3 py-1 border-end border-secondary-subtle">
             <select name="controls[{$field|escape}]" class="form-select form-select-sm font-monospace py-0 px-2" style="font-size: 0.72rem;">
                 {foreach $controlsCatalog as $ctrlKey => $ctrlMeta}
                     <option value="{$ctrlKey|escape}"
@@ -117,6 +108,17 @@
                 {/foreach}
             </select>
         </td>
+
+        {* 8. Обязательное поле (required_fields) *}
+        <td class="py-1 user-select-none text-center">
+            {if $isDbNotNull}
+                <input type="hidden" name="required_fields[]" value="{$field|escape}">
+                <input class="form-check-input m-0" type="checkbox" checked disabled title="Обязательно на уровне БД (NOT NULL)">
+            {else}
+                <input class="form-check-input m-0" type="checkbox" name="required_fields[]" data-col-item="required" value="{$field|escape}"{if $isRequired} checked{/if}>
+            {/if}
+        </td>
+
     </tr>
 {/foreach}
 
