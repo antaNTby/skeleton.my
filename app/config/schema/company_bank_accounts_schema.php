@@ -61,6 +61,7 @@ return array (
     0 => 'iban',
     1 => 'bic',
     2 => 'bank_name',
+    3 => 'company_id',
   ),
   'not_null_fields' => 
   array (

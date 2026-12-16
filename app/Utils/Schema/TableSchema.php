@@ -157,7 +157,7 @@ final class TableSchema
                 'float' => (float) str_replace( ',', '.', (string) $value ),
                 'bool'  => (int) (bool) $value,
                 'json'  => is_string( $value ) ? $value : json_encode( $value, JSON_UNESCAPED_UNICODE ),
-                default => $isSetCol ? trim( (string) $value ) : (string) $value,
+                default => $issetCol ? trim( (string) $value ) : (string) $value,
             };
         }
 

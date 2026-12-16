@@ -56,7 +56,7 @@ return array (
   'company_bank_accounts' => 
   array (
     'id' => 'hidden',
-    'company_id' => 'select',
+    'company_id' => 'select_search',
     'iban' => 'input_text',
     'bic' => 'input_text',
     'bank_name' => 'input_text',
