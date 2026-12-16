@@ -1,16 +1,16 @@
 <?php
+// app/Controller/SmartyControlController.php
+// SmartyControlController.php
 
 declare ( strict_types = 1 );
 
 namespace App\Controller;
 
+use InvalidArgumentException;
 use Throwable;
 
 class SmartyControlController extends BaseController
 {
-    /**
-     * POST /api/control/save
-     */
     public function saveField(): void
     {
         $post      = $this->app->request()->data->getData();
@@ -60,7 +60,7 @@ class SmartyControlController extends BaseController
                 return;
             }
 
-            // Очищаем и приводим значение одного поля через fill()
+            // Очищаем и приводим значение одного поля через fill() -> TableSchema::prepareData()
             $cleanData = $model->fill( [$fieldName => $value] )->getData();
             $newValue  = $cleanData[$fieldName] ?? null;
 
@@ -75,9 +75,10 @@ class SmartyControlController extends BaseController
                 'message' => 'Поле обновлено',
                 'value'   => $newValue,
             ] );
+        } catch ( InvalidArgumentException $e ) {
+            $this->app->json( ['success' => false, 'message' => $e->getMessage()], 422 );
         } catch ( Throwable $e ) {
             $this->app->json( ['success' => false, 'message' => $e->getMessage()], 500 );
         }
-
     }
 }

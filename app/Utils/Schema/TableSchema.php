@@ -1,11 +1,15 @@
 <?php
+// app/Utils/Schema/TableSchema.php
+// TableSchema.php
 
 declare ( strict_types = 1 );
 
 namespace App\Utils\Schema;
 
 use ArrayAccess;
+use DateTimeImmutable;
 use DateTimeInterface;
+use InvalidArgumentException;
 
 final class TableSchema
 {
@@ -78,12 +82,12 @@ final class TableSchema
             'relations'        => $this->hasRelations,
         ];
     }
-    // ... остальные методы без изменений ...
 
     /**
-     * Подготавливает данные перед записью в БД, отсекая лишние поля и приводя типы
+     * Подготавливает данные перед записью в БД, отсекая лишние поля и приводя типы.
+     *
+     * @throws InvalidArgumentException
      */
-
     public function prepareData( array $rawData ): array
     {
         $prepared = [];
@@ -93,13 +97,13 @@ final class TableSchema
                 continue;
             }
 
-            $phpType  = $this->fieldTypes[$field] ?? 'string';
-            $sqlType  = strtolower( $this->sqlTypes[$field] ?? '' );
-            $isSetCol = str_starts_with( $sqlType, 'set(' );
+            $phpType       = $this->fieldTypes[$field] ?? 'string';
+            $sqlType       = strtolower( $this->sqlTypes[$field] ?? '' );
+            $issetCol      = str_starts_with( $sqlType, 'set(' );
+            $isDateTimeCol = str_starts_with( $sqlType, 'datetime' ) || str_starts_with( $sqlType, 'timestamp' );
 
             // 1. Обработка массивов (от checkbox_buttons[] и множественных селектов)
             if ( is_array( $value ) ) {
-                // Очищаем пустые элементы
                 $cleanItems = array_values( array_filter(
                     array_map( static fn( $v ) => trim( (string) $v ), $value ),
                     static fn( string $v ) => $v !== ''
@@ -110,7 +114,6 @@ final class TableSchema
                     ? json_encode( $cleanItems, JSON_UNESCAPED_UNICODE )
                     : null;
                 } else {
-                    // Для колонок SET('a','b') или VARCHAR сохраняем через запятую
                     $prepared[$field] = !empty( $cleanItems )
                     ? implode( ',', $cleanItems )
                     : null;
@@ -118,23 +121,41 @@ final class TableSchema
                 continue;
             }
 
-            // 2. Если все галочки сняты и пришло пустое значение от hidden-поля
+            // 2. Обработка пустых значений
             if ( $value === '' || $value === null ) {
                 if ( $phpType === 'bool' || $sqlType === 'tinyint(1)' ) {
                     $prepared[$field] = 0;
-                } elseif ( array_key_exists( $field, $this->defaults ) && $this->defaults[$field] !== null && $value === '' ) {
+                    continue;
+                }
+
+                if ( $isDateTimeCol ) {
+                    if ( in_array( $field, $this->notNullFields, true ) ) {
+                        $label = $this->labels[$field] ?? $field;
+                        throw new InvalidArgumentException( "Поле «{$label}» обязательно для заполнения." );
+                    }
+                    $prepared[$field] = null;
+                    continue;
+                }
+
+                if ( array_key_exists( $field, $this->defaults ) && $this->defaults[$field] !== null && $value === '' ) {
                     $prepared[$field] = null;
                 } else {
-                    $prepared[$field] = null;
+                    continue;
                 }
                 continue;
             }
 
-            // 3. Стандартное приведение скалярных типов
+            // 3. Нормализация DATETIME / TIMESTAMP (Y-m-d\TH:i[:s] -> Y-m-d H:i:s)
+            if ( $isDateTimeCol ) {
+                $prepared[$field] = $this->normalizeDateTime( $field, $value );
+                continue;
+            }
+
+            // 4. Стандартное приведение скалярных типов
             $prepared[$field] = match ( $phpType ) {
-                'bool'  => (int) ( (bool) $value ),
                 'int'   => (int) $value,
                 'float' => (float) str_replace( ',', '.', (string) $value ),
+                'bool'  => (int) (bool) $value,
                 'json'  => is_string( $value ) ? $value : json_encode( $value, JSON_UNESCAPED_UNICODE ),
                 default => $isSetCol ? trim( (string) $value ) : (string) $value,
             };
@@ -143,13 +164,49 @@ final class TableSchema
         return $prepared;
     }
 
-    public function prepareData_OLD( array $data ): array
-    {
-        if ( !empty( $this->fields ) ) {
-            $data = array_intersect_key( $data, array_flip( $this->fields ) );
+    /**
+     * Валидирует и приводит дату-время из формата HTML5 datetime-local в формат MySQL (Y-m-d H:i:s).
+     *
+     * @throws InvalidArgumentException
+     */
+    private function normalizeDateTime(
+        string $field,
+        mixed  $value
+    ): ?string {
+        if ( $value === null ) {
+            return null;
         }
 
-        return $this->castFields( $data );
+        if ( $value instanceof DateTimeInterface ) {
+            return $value->format( 'Y-m-d H:i:s' );
+        }
+
+        $str = trim( (string) $value );
+        if ( $str === '' ) {
+            return null;
+        }
+
+        $formats = [
+            'Y-m-d\TH:i:s', // Нативный datetime-local с секундами (step="1")
+            'Y-m-d\TH:i',   // Нативный datetime-local без секунд
+            'Y-m-d H:i:s',  // Значение уже в формате MySQL (например, при повторном сохранении)
+            'Y-m-d H:i',
+        ];
+
+        foreach ( $formats as $format ) {
+            $date   = DateTimeImmutable::createFromFormat( '!' . $format, $str );
+            $errors = DateTimeImmutable::getLastErrors();
+
+            if (
+                $date !== false &&
+                ( $errors === false || ( $errors['warning_count'] === 0 && $errors['error_count'] === 0 ) )
+            ) {
+                return $date->format( 'Y-m-d H:i:s' );
+            }
+        }
+
+        $label = $this->labels[$field] ?? $field;
+        throw new InvalidArgumentException( "Некорректная дата или время в поле «{$label}»: '{$str}'." );
     }
 
     /**

@@ -1,3 +1,6 @@
+// public/lib/js/smarty_controls.js
+// smarty_controls.js
+
 /**
  * Клиентский модуль обслуживания компонентов App\Classes\SmartyControl
  */
@@ -32,7 +35,7 @@ export class SmartyControls {
          * 2. Логика для select_search (поиск, выбор, навигация клавиатурой)
          */
         static bindSearchSelectEvents() {
-                // Автофокус в поле поиска при открытии dropdown
+                // Автофокус на поле поиска при открытии dropdown
                 document.addEventListener('shown.bs.dropdown', (e) => {
                         const wrapper = e.target.closest('[data-search-select]');
                         if(!wrapper) return;
@@ -60,12 +63,14 @@ export class SmartyControls {
                         const wrapper = e.target.closest('[data-search-select]');
                         if(!wrapper) return;
 
-                        const visibleOptions = Array.from(wrapper.querySelectorAll(
-                                '.js-ss-option:not(.d-none)'));
+                        const visibleOptions = Array.from(
+                                wrapper.querySelectorAll('.js-ss-option:not(.d-none)')
+                        );
                         if(visibleOptions.length === 0) return;
 
-                        const currentIndex = visibleOptions.findIndex((el) => el.classList.contains(
-                                'active'));
+                        const currentIndex = visibleOptions.findIndex((el) =>
+                                el.classList.contains('active')
+                        );
 
                         if(e.key === 'ArrowDown') {
                                 e.preventDefault();
@@ -87,7 +92,7 @@ export class SmartyControls {
                         }
                 });
 
-                // Выбор кликом мыши
+                // Выбор опции кликом мыши
                 document.addEventListener('click', (e) => {
                         const optionBtn = e.target.closest('.js-ss-option');
                         if(!optionBtn) return;
@@ -107,7 +112,7 @@ export class SmartyControls {
                 for(let i = 0; i < options.length; i++) {
                         const opt = options[i];
                         const text = (opt.dataset.label || '').toLowerCase();
-                        const isMatch = (query === '' || text.indexOf(query) !== -1);
+                        const isMatch = query === '' || text.indexOf(query) !== -1;
                         opt.classList.toggle('d-none', !isMatch);
                         if(isMatch) visibleCount++;
                 }
@@ -128,7 +133,7 @@ export class SmartyControls {
         static selectSearchOption(wrapper, optionBtn) {
                 const hiddenInput = wrapper.querySelector('.js-ss-value');
                 const toggleBtn = wrapper.querySelector('.js-ss-toggle');
-                const val = optionBtn.dataset.value || '';
+                const val = optionBtn.dataset.value;
                 const lbl = optionBtn.dataset.label || '';
 
                 if(hiddenInput) {
@@ -167,7 +172,7 @@ export class SmartyControls {
 
                 const options = wrapper.querySelectorAll('.js-ss-option');
                 for(let i = 0; i < options.length; i++) {
-                        if((options[i].dataset.value || '') === String(value)) {
+                        if(options[i].dataset.value === String(value)) {
                                 this.selectSearchOption(wrapper, options[i]);
                                 return;
                         }
@@ -204,7 +209,6 @@ export class SmartyControls {
                 });
         }
 
-
         static formatExistingUnp(root = document) {
                 const unpInputs = root.querySelectorAll('input[data-type="unp"]');
                 for(let i = 0; i < unpInputs.length; i++) {
@@ -213,6 +217,7 @@ export class SmartyControls {
                         }
                 }
         }
+
         /**
          * Извлекает актуальное значение контрола внутри [data-control-wrapper]
          * (поддерживает обычные поля, radio, одиночный checkbox и группу checkbox[])
@@ -224,7 +229,8 @@ export class SmartyControls {
 
                 // 1. Группа чекбоксов множественного выбора (name="field[]")
                 const multiCheckboxes = wrapper.querySelectorAll(
-                        'input[type="checkbox"].smarty-control[name$="[]"]');
+                        'input[type="checkbox"].smarty-control[name$="[]"]'
+                );
                 if(multiCheckboxes.length > 0) {
                         const checkedVals = [];
                         for(let i = 0; i < multiCheckboxes.length; i++) {
@@ -261,7 +267,6 @@ export class SmartyControls {
                 return '';
         }
 
-
         static bindInlineSaveEvents() {
                 // 1. Показываем кнопку подтверждения при изменении любого значения
                 document.addEventListener('input', (e) => this.toggleInlineButton(e.target));
@@ -278,24 +283,19 @@ export class SmartyControls {
                                         'input[type="radio"].smarty-control:checked, .smarty-control, input[type="hidden"].js-ss-value'
                                 ) :
                                 null;
-
                         if(!wrapper || !primaryInput) return;
-
                         // Проверка HTML5-валидации
                         if(typeof primaryInput.reportValidity === 'function' && !
                                 primaryInput.reportValidity()) {
                                 return;
                         }
-
                         const val = this.extractControlValue(wrapper);
                         const formData = new FormData();
                         formData.append('table', wrapper.dataset.table || '');
                         formData.append('record_id', wrapper.dataset.recordId || '');
                         formData.append('field', wrapper.dataset.field || '');
                         formData.append('value', val);
-
                         btn.disabled = true;
-
                         try {
                                 const resp = await fetch(btn.dataset.saveUrl ||
                                         '/api/control/save', {
@@ -307,70 +307,81 @@ export class SmartyControls {
                                                 },
                                         });
                                 const data = await resp.json();
-
                                 if(!resp.ok || !data.success) {
                                         throw new Error(data.message ||
                                                 'Ошибка сохранения');
                                 }
-
-                                // Фиксируем новое начальное значение для всех инпутов внутри обёртки (включая группы radio и checkbox[])
+                                // Извлекаем нормализованное значение от сервера (учитывая null при очистке)
+                                const hasServerValue = Object.prototype.hasOwnProperty.call(
+                                        data, 'value');
+                                let finalValue = hasServerValue ?
+                                        (data.value === null || data.value ===
+                                                undefined ? '' : String(data.value)) :
+                                        val;
+                                // Для нативного datetime-local заменяем пробел на 'T'
+                                if(primaryInput.type === 'datetime-local' && finalValue
+                                        .includes(' ')) {
+                                        finalValue = finalValue.replace(' ', 'T');
+                                }
+                                // Обновляем отображаемое значение в обычных полях
+                                if(
+                                        hasServerValue &&
+                                        primaryInput.type !== 'checkbox' &&
+                                        primaryInput.type !== 'radio' &&
+                                        primaryInput.type !== 'hidden'
+                                ) {
+                                        primaryInput.value = finalValue;
+                                }
+                                // Фиксируем новое начальное значение для всех инпутов внутри обёртки
                                 wrapper.querySelectorAll(
                                         '.smarty-control, input[type="hidden"].js-ss-value'
                                 ).forEach((el) => {
                                         el.dataset.initialValue =
-                                                String(val);
+                                                finalValue;
                                 });
-
-                                btn.classList.remove('btn-outline-primary', 'btn-outline-danger','btn-outline-secondary');
+                                btn.classList.remove('btn-outline-primary',
+                                        'btn-outline-danger',
+                                        'btn-outline-secondary');
                                 btn.classList.add('btn-success');
-
                                 setTimeout(() => {
-                                    btn.disabled = false;
-                                    btn.classList.remove('btn-success');
-                                    btn.classList.add('btn-outline-primary', 'd-none');
+                                        btn.disabled = false;
+                                        btn.classList.remove(
+                                                'btn-success');
+                                        btn.classList.add(
+                                                'btn-outline-primary',
+                                                'd-none');
                                 }, 800);
-
                         } catch (err) {
                                 btn.disabled = false;
-                                btn.classList.remove('btn-outline-primary','btn-outline-secondary');
+                                btn.classList.remove('btn-outline-primary',
+                                        'btn-outline-secondary');
                                 btn.classList.add('btn-outline-danger');
                                 alert(err.message);
                         }
                 });
         }
-
         static toggleInlineButton(target) {
                 if(!target || !target.closest) return;
                 const wrapper = target.closest('[data-control-wrapper]');
                 if(!wrapper) return;
-
                 const btn = wrapper.querySelector('.js-inline-save-btn');
                 if(!btn) return;
-
                 let rawVal = '';
                 if(target.type === 'checkbox') {
                         rawVal = target.checked ? '1' : '0';
                 } else if(target.value !== undefined && target.value !== null) {
                         rawVal = String(target.value);
                 }
-
                 const initialVal = (target.dataset.initialValue !== undefined && target.dataset.initialValue !==
                                 null) ?
                         String(target.dataset.initialValue) :
                         '';
-
                 const isChanged = rawVal !== initialVal;
-
-
                 btn.classList.toggle('d-none', !isChanged);
                 btn.classList.remove('btn-success', 'btn-outline-danger');
                 btn.classList.toggle('btn-outline-secondary', isChanged);
-
         }
-
-
 }
-
 // Автоинициализация при загрузке DOM
 if(document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', () => SmartyControls.init());
