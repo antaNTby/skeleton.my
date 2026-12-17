@@ -8,6 +8,7 @@ use flight\database\SimplePdo;
 use flight\debug\database\PdoQueryCapture;
 use InvalidArgumentException;
 use PDO;
+use Pdo\Mysql;
 
 /**
  * Builds a SimplePdo connection from Config.
@@ -49,22 +50,15 @@ final class DatabaseFactory
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES   => false,
             PDO::ATTR_STRINGIFY_FETCHES  => false,
-            PDO::MYSQL_ATTR_INIT_COMMAND => "SET time_zone = '+03:00'",
+            Mysql::ATTR_INIT_COMMAND     => "SET time_zone = '+03:00'",
         ];
         $optionsDebug = [
             'trackApmQueries' => (string) $config->isDebug(),
             'maxQueryMetrics' => 1000,
         ];
 
-        $connection = new SimplePdo(
-            $dsn,
-            $user !== null && $user !== '' ? (string) $user : null,
-            $password !== null ? (string) $password : null,
-            $options
-        );
-
         if ( $config->isDebug() ) {
-            $connection = new PdoQueryCapture(
+            return $connection = new PdoQueryCapture(
                 $dsn,
                 $user !== null && $user !== '' ? (string) $user : null,
                 $password !== null ? (string) $password : null,
@@ -73,7 +67,13 @@ final class DatabaseFactory
             );
         }
 
-        return $connection;
+        return $connection = new SimplePdo(
+            $dsn,
+            $user !== null && $user !== '' ? (string) $user : null,
+            $password !== null ? (string) $password : null,
+            $options
+        );
+
     }
 
     private static function buildDsn(
