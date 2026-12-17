@@ -1,4 +1,4 @@
-{* select_search.tpl.html *}
+{* views/smarty_controls/select_search.tpl.html *}
 {extends file='smarty_controls/_base_control.tpl.html'}
 
 {block CONTROL_INPUT}
@@ -11,7 +11,6 @@
         <input
             type="hidden"
             class="smarty-control js-ss-value"
-            id="{$fieldId|escape}"
             name="{$fieldName|escape}"
             value="{$current_value|default:''|escape}"
             data-initial-value="{$current_value|default:''|escape}"
@@ -20,16 +19,23 @@
 
         <button
             type="button"
+            id="{$fieldId|escape}"
             class="btn btn-sm btn-outline-primary dropdown-toggle w-100 text-start d-flex justify-content-between align-items-center{if !isset($current_value) || $current_value === ''} text-body-dark{/if}"
             data-bs-toggle="dropdown"
             aria-expanded="false"
             {if isset($disabled) && $disabled}disabled="disabled"{/if}
         >
-            <span class="js-ss-toggle text-truncate"><sub>{$current_value|escape} </sub>{$selectedLabel|escape}</span>
+            <span class="js-ss-toggle text-truncate"><sub>{$current_value|escape}</sub> {$selectedLabel|escape}</span>
         </button>
 
         <div class="dropdown-menu w-100 p-2 shadow" style="max-height: 280px; overflow-y: auto;">
-            <input type="search" class="form-control form-control-sm mb-2 js-ss-search" placeholder="Поиск...">
+            <input
+                type="search"
+                id="{$fieldId|escape}_search"
+                class="form-control form-control-sm mb-2 js-ss-search"
+                placeholder="Поиск..."
+                aria-label="Поиск"
+            >
 
             {if !isset($required) || !$required}
                 <button type="button"
@@ -41,12 +47,12 @@
             {/if}
 
             {if isset($options) && is_array($options)}
-                {foreach $options as $optVal => $optLabel}
+                {foreach $options as $optval => $optLabel}
                     <button type="button"
-                            class="dropdown-item small rounded js-ss-option {if (string)($current_value|default:'') === (string)$optVal}active{/if}"
-                            data-value="{$optVal|escape}"
+                            class="dropdown-item small rounded js-ss-option {if (string)($current_value|default:'') === (string)$optval}active{/if}"
+                            data-value="{$optval|escape}"
                             data-label="{$optLabel|escape}">
-                        <sub>{$optVal|escape}</sub> {$optLabel|escape}
+                        <sub>{$optval|escape}</sub> {$optLabel|escape}
                     </button>
                 {/foreach}
             {/if}

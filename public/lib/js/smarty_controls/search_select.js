@@ -128,11 +128,28 @@ export class SearchSelectHandler {
                 }
         }
 
-        static setValue(fieldId, value) {
-                const hiddenInput = document.getElementById(fieldId);
-                if(!hiddenInput) return;
+        // static setValue(fieldId, value) {
+        //         const hiddenInput = document.getElementById(fieldId);
+        //         if(!hiddenInput) return;
 
-                const wrapper = hiddenInput.closest('[data-search-select]');
+        //         const wrapper = hiddenInput.closest('[data-search-select]');
+        //         if(!wrapper) return;
+
+        //         const options = wrapper.querySelectorAll('.js-ss-option');
+        //         for(let i = 0; i < options.length; i++) {
+        //                 if(options[i].dataset.value === String(value)) {
+        //                         this.select(wrapper, options[i]);
+        //                         return;
+        //                 }
+        //         }
+        // }
+
+
+        static setValue(fieldId, value) {
+                const targetEl = document.getElementById(fieldId);
+                if(!targetEl) return;
+
+                const wrapper = targetEl.closest('[data-search-select]');
                 if(!wrapper) return;
 
                 const options = wrapper.querySelectorAll('.js-ss-option');
@@ -143,4 +160,9 @@ export class SearchSelectHandler {
                         }
                 }
         }
+
+
+
+
+
 }

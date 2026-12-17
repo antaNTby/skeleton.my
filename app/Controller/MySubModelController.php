@@ -105,7 +105,7 @@ class MySubModelController extends BaseController
         $relationLabels = $subModel->getSelectOptions();
         $filterControls = $this->controlsManager->buildForFilters( $schema, $activeFilters, $relationLabels );
 
-        $this->_render( 'control_form', [
+        $this->_render( 'table_form', [
             'pageTitle'      => ucfirst( $this->tableName ),
             'tableName'      => $this->tableName,
             'baseUrl'        => $baseUrl,
