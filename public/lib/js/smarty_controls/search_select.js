@@ -144,7 +144,6 @@ export class SearchSelectHandler {
         //         }
         // }
 
-
         static setValue(fieldId, value) {
                 const targetEl = document.getElementById(fieldId);
                 if(!targetEl) return;
