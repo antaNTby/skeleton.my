@@ -248,4 +248,4 @@ $app->map( 'make', function (
 
 $session->set( 'test_sess', $nonce );
 
-bdump( $container->get( SchemaManager::class ) );
+// bdump( $container->get( SchemaManager::class ) );

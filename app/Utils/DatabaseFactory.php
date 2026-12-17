@@ -49,8 +49,9 @@ final class DatabaseFactory
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES   => false,
             PDO::ATTR_STRINGIFY_FETCHES  => false,
+            PDO::MYSQL_ATTR_INIT_COMMAND => "SET time_zone = '+03:00'",
         ];
-        $options_debug = [
+        $optionsDebug = [
             'trackApmQueries' => (string) $config->isDebug(),
             'maxQueryMetrics' => 1000,
         ];
@@ -68,7 +69,7 @@ final class DatabaseFactory
                 $user !== null && $user !== '' ? (string) $user : null,
                 $password !== null ? (string) $password : null,
                 $options,
-                $options_debug
+                $optionsDebug
             );
         }
 

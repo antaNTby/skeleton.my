@@ -82,7 +82,7 @@ $merged = Config::mergeEnv( $fileConfig, $_ENV );
 $config = new Config( $merged );
 
 // Side effects from config (not inside the return array)
-$timezone = (string) $config->get( 'app.timezone', 'UTC+3' );
+$timezone = (string) $config->get( 'app.timezone', 'Europe/Minsk' );
 if ( $timezone !== '' ) {
     date_default_timezone_set( $timezone );
 }
