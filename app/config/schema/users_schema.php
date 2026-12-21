@@ -91,16 +91,6 @@ return array (
   ),
   'comments' => 
   array (
-    'id' => 'id',
-    'username' => 'username',
-    'email' => 'email',
-    'password_hash' => 'password_hash',
-    'password_raw' => 'password_raw',
-    'is_active' => 'is_active',
-    'login_count' => 'login_count',
-    'role' => 'role',
-    'created_at' => 'created_at',
-    'last_login' => 'last_login',
   ),
   'labels' => 
   array (

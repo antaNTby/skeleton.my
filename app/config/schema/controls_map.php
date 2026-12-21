@@ -34,7 +34,7 @@ return array (
   'companies' => 
   array (
     'id' => 'hidden',
-    'opf_id' => 'select',
+    'opf_id' => 'relation_select',
     'name' => 'textarea',
     'full_name' => 'textarea',
     'unp' => 'input_unp',
@@ -56,7 +56,7 @@ return array (
   'company_bank_accounts' => 
   array (
     'id' => 'hidden',
-    'company_id' => 'select_search',
+    'company_id' => 'relation_select',
     'iban' => 'input_text',
     'bic' => 'input_text',
     'bank_name' => 'input_text',
@@ -70,7 +70,7 @@ return array (
   'company_contacts' => 
   array (
     'id' => 'hidden',
-    'company_id' => 'select_search',
+    'company_id' => 'relation_select',
     'address_type' => 'radio_buttons',
     'address_text' => 'textarea',
     'phone' => 'input_text',
@@ -99,9 +99,9 @@ return array (
   array (
     'id' => 'hidden',
     'number' => 'input_text',
-    'order_id' => 'select',
-    'seller_id' => 'select',
-    'buyer_id' => 'select',
+    'order_id' => 'select_search',
+    'seller_id' => 'relation_select',
+    'buyer_id' => 'relation_select',
     'status' => 'select',
     'amount' => 'input_number',
     'currency' => 'input_text',
@@ -115,8 +115,8 @@ return array (
   'orders' => 
   array (
     'id' => 'hidden',
-    'seller_id' => 'select',
-    'buyer_id' => 'select',
+    'seller_id' => 'relation_select',
+    'buyer_id' => 'relation_select',
     'status' => 'select',
     'total_amount' => 'input_number',
     'currency' => 'input_text',

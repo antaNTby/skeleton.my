@@ -112,8 +112,17 @@ class ControlsManager
             'description'     => 'Выпадающий список с живым поиском для больших таблиц связей',
             'supportsOptions' => true,
         ],
+        'relation_select'  => [
+            'label'           => 'Связанная запись (relation_select)',
+            'description'     => 'Выпадающий список с поиском по связанной таблице внешнего ключа.',
+            'supportsOptions' => true,
+        ],
     ];
-/** @var array<string, array{label: string, description: string, supportsOptions: bool}>|null */
+
+    /** @var array<string, array<int|string, string>> Кэш опций связей в рамках запроса */
+    private array $relationOptionsCache = [];
+
+    /** @var array<string, array{label: string, description: string, supportsOptions: bool}>|null */
     protected ?array $resolvedCatalog = null;
 
     /** @var array<string, array<string, string>>|null Кэш назначенных контролов [table => [field => controlType]] */
@@ -330,6 +339,8 @@ class ControlsManager
     /**
      * Создать настроенный экземпляр SmartyControl для конкретного поля схемы
      */
+// app/Utils/Schema/ControlsManager.php
+
     public function createForField(
         TableSchema $schema,
         string      $fieldName,
@@ -338,10 +349,8 @@ class ControlsManager
     ): SmartyControl {
         $phpType = $schema->fieldTypes[$fieldName] ?? 'string';
         $sqlType = strtolower( $schema->sqlTypes[$fieldName] ?? '' );
-        // В ControlsManager::createForField():
         $comment = $schema->comments[$fieldName] ?? '';
 
-// Стало:
         [$fallbackLabel, $fallbackHint] = $this->schemaManager->splitLabelAndHint( $comment, $fieldName );
 
         $label = ( $schema->labels[$fieldName] ?? '' ) !== '' ? $schema->labels[$fieldName] : $fallbackLabel;
@@ -352,9 +361,21 @@ class ControlsManager
         // Приоритет: явный override -> сохранённый/автоопределённый тип из кэша
         $detectedType = $overrides['controlType'] ?? $this->getControlType( $schema->tableName, $fieldName );
 
+        // Проверяем, является ли поле внешним ключом belongsTo
+        $relationMeta = $this->relationManager->findByForeignKey( $schema->tableName, $fieldName );
+
+        // Если это внешний ключ и тип не переопределён жёстко (например, в 'hidden' или 'badge') — используем 'relation_select'
+        if (
+            $relationMeta !== null &&
+            !isset( $overrides['controlType'] ) &&
+            in_array( $detectedType, ['select', 'select_search'], true )
+        ) {
+            $detectedType = 'relation_select';
+        }
+
         $options = $this->resolveOptions( $schema, $fieldName, $sqlType, $detectedType, $overrides );
 
-        // Если для select передали больше 8 вариантов из БД и тип не зафиксирован жёстко — переключаем на select_search
+        // Если для обычного select передали больше 8 вариантов из БД и тип не зафиксирован жёстко — переключаем на select_search
         if ( $detectedType === 'select' && !isset( $overrides['controlType'] ) && count( $options ) > 8 ) {
             $detectedType = 'select_search';
         }
@@ -371,11 +392,27 @@ class ControlsManager
             'step'          => ( $phpType === 'float' ) ? '0.01' : '1',
         ];
 
+        if ( $relationMeta !== null ) {
+            $targetTable                  = (string) ( $relationMeta['table'] ?? '' );
+            $baseConfig['relation_table'] = $targetTable;
+
+            if ( $targetTable !== '' ) {
+                $baseConfig['relation_url'] = "/MySubs/{$targetTable}/edit/{id}";
+            }
+        }
+
         unset( $overrides['controlType'], $overrides['options'] );
         $finalConfig = array_merge( $baseConfig, $overrides );
 
         return new SmartyControl( $detectedType, $finalConfig, $this->smarty );
     }
+
+}
+################################################################
+################################################################
+################################################################
+################################################################
+################################################################
 
 /*
 
@@ -447,5 +484,3 @@ checkbox    checkbox_label (string), indeterminate (bool)   Текст спра�
 badge   badge_color (string), font_style (string)   Цвет бейджа Bootstrap ('primary', 'success', 'secondary' и т.д.) и стиль шрифта.
 
 */
-
-}

@@ -89,7 +89,9 @@ return array (
   ),
   'comments' => 
   array (
+    'id' => 'id',
     'company_id' => 'Организация (Ссылка на организацию)',
+    'address_type' => 'Вид (Вид адреса (Юридический, почтовый и пр))',
     'address_text' => 'Адрес (Полный адрес текстом)',
     'phone' => 'Телефон для связи',
     'email' => 'Электронная почта',
@@ -97,8 +99,6 @@ return array (
     'contact_person' => 'Котакт (ФИО ответственного лица)',
     'is_primary' => 'Основной (Является ли контакт основным)',
     'note' => 'Примечание',
-    'id' => 'id',
-    'address_type' => 'Вид (Вид адреса (Юридический, почтовый и пр))',
   ),
   'labels' => 
   array (
@@ -106,8 +106,8 @@ return array (
     'company_id' => 'Организация',
     'address_type' => 'Вид',
     'address_text' => 'Адрес',
-    'phone' => '',
-    'email' => '',
+    'phone' => 'phone',
+    'email' => 'email',
     'other' => 'Прочие',
     'contact_person' => 'Котакт',
     'is_primary' => 'Основной',

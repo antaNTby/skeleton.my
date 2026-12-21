@@ -81,15 +81,6 @@ return array (
   ),
   'comments' => 
   array (
-    'id' => 'id',
-    'bank_name' => 'Название',
-    'bic_code' => 'BIC',
-    'unp' => 'УНП Банка',
-    'address' => 'Адрес Банка',
-    'phone_fax' => 'Телефоны',
-    'website' => 'Сайт',
-    'is_deprecated' => 'Устарел',
-    'note' => 'Пометки',
   ),
   'labels' => 
   array (

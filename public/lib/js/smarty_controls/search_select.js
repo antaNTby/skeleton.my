@@ -97,6 +97,7 @@ export class SearchSelectHandler {
                 }
                 options[index].scrollIntoView({ block: 'nearest' });
         }
+        // public/lib/js/smarty_controls/search_select.js
 
         static select(wrapper, optionBtn) {
                 const hiddenInput = wrapper.querySelector('.js-ss-value');
@@ -114,6 +115,20 @@ export class SearchSelectHandler {
                         toggleBtn.classList.toggle('text-body-secondary', val === '');
                 }
 
+                // Динамически обновляем ссылку перехода на связанную запись (.js-ss-link)
+                const controlContainer = wrapper.closest('[data-control-wrapper]') || wrapper.parentElement;
+                const relationLink = controlContainer ? controlContainer.querySelector('.js-ss-link') : null;
+                if(relationLink) {
+                        const template = relationLink.dataset.urlTemplate || '';
+                        if(val !== '' && template !== '') {
+                                relationLink.href = template.replace('{id}', encodeURIComponent(val));
+                                relationLink.classList.remove('d-none');
+                        } else {
+                                relationLink.href = '#';
+                                relationLink.classList.add('d-none');
+                        }
+                }
+
                 const allOptions = wrapper.querySelectorAll('.js-ss-option');
                 for(let i = 0; i < allOptions.length; i++) {
                         allOptions[i].classList.remove('active');
@@ -128,21 +143,6 @@ export class SearchSelectHandler {
                 }
         }
 
-        // static setValue(fieldId, value) {
-        //         const hiddenInput = document.getElementById(fieldId);
-        //         if(!hiddenInput) return;
-
-        //         const wrapper = hiddenInput.closest('[data-search-select]');
-        //         if(!wrapper) return;
-
-        //         const options = wrapper.querySelectorAll('.js-ss-option');
-        //         for(let i = 0; i < options.length; i++) {
-        //                 if(options[i].dataset.value === String(value)) {
-        //                         this.select(wrapper, options[i]);
-        //                         return;
-        //                 }
-        //         }
-        // }
 
         static setValue(fieldId, value) {
                 const targetEl = document.getElementById(fieldId);

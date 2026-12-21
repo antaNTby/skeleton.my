@@ -16,6 +16,9 @@ class RelationManager
     /** @var array<string, array<string, array>>|null */
     protected ?array $relationsMap = null;
 
+    /** @var array<string, array<int|string, string>> */
+    private array $optionsCache = [];
+
     /** @var array<string, array<string, array>>|null */
     protected ?array $implicitRelationsMap = null;
 
@@ -150,6 +153,44 @@ class RelationManager
         $this->saveRelationToCache( $this->implicitRelationsMap, 'relations_id', 'Implicit database relations (*_id convention)' );
 
         return $this->all();
+    }
+
+    /**
+     * Загружает и кэширует опции [owner_key => display_field] для связанной таблицы.
+     *
+     * @param array<string, mixed> $relationMeta
+     * @return array<int|string, string>
+     */
+    public function getOptionsForRelation( array $relationMeta ): array
+    {
+        $targetTable  = (string) ( $relationMeta['table'] ?? '' );
+        $ownerKey     = (string) ( $relationMeta['owner_key'] ?? 'id' );
+        $displayField = (string) ( $relationMeta['display_field'] ?? $ownerKey );
+
+        if ( $targetTable === '' ) {
+            return [];
+        }
+
+        $cacheKey = "{$targetTable}:{$ownerKey}:{$displayField}";
+        if ( isset( $this->optionsCache[$cacheKey] ) ) {
+            return $this->optionsCache[$cacheKey];
+        }
+
+        $rows = $this->db->fetchAll(
+            "SELECT `{$ownerKey}` AS opt_val, `{$displayField}` AS opt_label
+             FROM `{$targetTable}`
+             ORDER BY `{$displayField}` ASC"
+        );
+
+        $options = [];
+        foreach ( $rows as $row ) {
+            $val           = $row['opt_val'];
+            $options[$val] = (string) ( $row['opt_label'] ?? "#{$val}" );
+        }
+
+        $this->optionsCache[$cacheKey] = $options;
+
+        return $options;
     }
 
 }

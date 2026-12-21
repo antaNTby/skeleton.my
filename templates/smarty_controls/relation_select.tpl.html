@@ -1,0 +1,17 @@
+{* views/smarty_controls/relation_select.tpl.html *}
+{extends file='smarty_controls/select_search.tpl.html'}
+
+{block CONTROL_INPUT}
+    {$smarty.block.parent}
+
+    {if isset($relation_url) && $relation_url}
+        {assign var="hasValue" value=(isset($current_value) && $current_value !== '')}
+        <a href="{if $hasValue}{$relation_url|replace:'{id}':$current_value|escape}{else}#{/if}"
+           class="btn btn-sm btn-outline-info js-ss-link{if !$hasValue} d-none{/if}"
+           data-url-template="{$relation_url|escape}"
+           title="Открыть связанную запись ({$relation_table|default:''|escape})"
+           target="_blank">
+            <i class="bi bi-box-arrow-up-right"></i>
+        </a>
+    {/if}
+{/block}

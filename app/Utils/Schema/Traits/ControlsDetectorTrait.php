@@ -25,8 +25,13 @@ trait ControlsDetectorTrait
         }
 
         // 2. Внешние ключи (связь belongsTo из RelationManager)
-        if ( $this->relationManager->findByForeignKey( $schema->tableName, $fieldName ) !== null ) {
+/*        if ( $this->relationManager->findByForeignKey( $schema->tableName, $fieldName ) !== null ) {
             return 'select';
+        }
+*/
+        // 2. Внешние ключи (связь belongsTo из RelationManager)
+        if ( $this->relationManager->findByForeignKey( $schema->tableName, $fieldName ) !== null ) {
+            return 'relation_select';
         }
 
         // 3. Перечисления ENUM / SET
@@ -66,6 +71,7 @@ trait ControlsDetectorTrait
         };
     }
 
+    // Строки 69–89:
     protected function resolveOptions(
         TableSchema $schema,
         string      $fieldName,
@@ -81,7 +87,14 @@ trait ControlsDetectorTrait
             return $this->parseEnumOptions( $schema->sqlTypes[$fieldName] ?? '' );
         }
 
-        if ( in_array( $detectedType, ['select', 'select_search', 'radio', 'radio_buttons', 'checkbox_buttons', 'input_datalist'], true ) ) {
+        if ( $detectedType === 'relation_select' ) {
+            $relationMeta = $this->relationManager->findByForeignKey( $schema->tableName, $fieldName );
+            if ( $relationMeta !== null ) {
+                return $this->relationManager->getOptionsForRelation( $relationMeta );
+            }
+        }
+
+        if ( in_array( $detectedType, ['select', 'select_search', 'relation_select', 'radio', 'radio_buttons', 'checkbox_buttons', 'input_datalist'], true ) ) {
             return (array) ( $overrides['options'] ?? [] );
         }
 
