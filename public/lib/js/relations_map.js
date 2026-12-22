@@ -94,6 +94,7 @@ export class RelationsMapUI {
     }
 
     bindFilterEvents() {
+
         if (!this.tableFilter) return;
 
         this.tableFilter.addEventListener('input', (e) => {
@@ -205,10 +206,18 @@ export class RelationsMapUI {
     }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+
+// public/lib/js/relations_map.js
+const initRelationsMap = () => {
     const appEl = document.getElementById('relationsApp');
     if (appEl) {
         const ui = new RelationsMapUI(appEl);
         ui.init();
     }
-});
+};
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initRelationsMap);
+} else {
+    initRelationsMap();
+}

@@ -1,8 +1,8 @@
 {extends file='layout.tpl.html'}
 {block DPT}
-<div class="py-3" id="relationsApp" data-tables-meta="{$tablesJson|escape}">
+<div class="p-0 my-0" id="relationsApp" data-tables-meta="{$tablesJson|escape}">
     {* Шапка страницы *}
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+    <header class="d-flex flex-wrap justify-content-between align-items-center gap-2 ">
         <div>
             <h1 class="h4 mb-0">{$pageIcon}{$pageTitle|escape}</h1>
             <div class="small text-body-secondary">
@@ -10,30 +10,44 @@
             </div>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
-            <input type="search" id="relationTableFilter" class="form-control form-control-sm" style="width: 200px;" placeholder="Фильтр по таблице...">
+            <a class="btn btn-outline-secondary btn-sm" aria-current="page" href="/dev/schema-map">
+                <i class="bi bi-database"></i> Cхемы полей БД
+            </a>
+            <a class="btn btn-outline-secondary btn-sm" aria-current="page" href="/dev/schema-diagram">
+                <i class="bi bi-diagram-3"></i> ER-диаграмма базы данных</a>
+        </div>
+    </header>
+    <div class="mb-5">
+        {if $synced}
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <strong>Связи и схемы таблиц успешно пересканированы</strong> из базы данных.
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Закрыть"></button>
+        </div>
+        {/if}
+        {*
+        <div class="d-flex flex-wrap align-items-center gap-2">
             <a href="/dev/schema-map" class="btn btn-outline-secondary btn-sm">
                 ← К полям таблиц
             </a>
+        </div> *}
+        <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 my-2 py-2">
             <form method="post" action="/dev/relations/sync" class="d-inline">
                 <button type="submit" class="btn btn-outline-primary btn-sm">
                     ↻ Пересканировать БД
                 </button>
             </form>
+            <div class="ms-5" style="width: 280px;">
+                <input type="search" id="relationTableFilter" class="form-control form-control-sm" placeholder="Фильтр по таблице...">
+            </div>
         </div>
+        {* Атом 1: Форма добавления новой связи *}
+        {include file='dev/relations/create_form.tpl.html'}
+        {* Атом 2: Карточки существующих связей по таблицам *}
+        {include file='dev/relations/table_cards.tpl.html'}
     </div>
-    {if $synced}
-    <div class="alert alert-success alert-dismissible fade show py-2 small" role="alert">
-        Связи и схемы таблиц успешно пересканированы из базы данных.
-        <button type="button" class="btn-close py-2" data-bs-dismiss="alert" aria-label="Закрыть"></button>
-    </div>
-    {/if}
-    {* Атом 1: Форма добавления новой связи *}
-    {include file='dev/relations/create_form.tpl.html'}
-    {* Атом 2: Карточки существующих связей по таблицам *}
-    {include file='dev/relations/table_cards.tpl.html'}
 </div>
 {/block}
-{block scripts}
+{block SCRIPTS}
 {$smarty.block.parent}
-<script type="module" src="/lib/js/relations_map.js" nonce="{$csp_nonce}"></script>
+<script type="module" src="/lib/js/relations_map.js" nonce="{$nonce}"></script>
 {/block}

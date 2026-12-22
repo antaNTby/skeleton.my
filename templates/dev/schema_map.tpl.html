@@ -3,8 +3,6 @@
 {* {block ASIDE}{/block} *}
 {block DPT}
 <div class="p-0 my-0" id="schemaApp">
-
-
     <header class="d-flex flex-wrap justify-content-between align-items-center gap-2">
         <h1 class="h1">{$pageIcon} {$pageTitle|escape}</h1>
         <div class="d-flex flex-wrap align-items-center gap-2">
@@ -14,17 +12,14 @@
             <a class="btn btn-outline-secondary btn-sm" aria-current="page" href="/dev/schema-diagram">
                 <i class="bi bi-diagram-3"></i> ER-диаграмма базы данных</a>
         </div>
-
     </header>
-
     <div class="mb-5">
         {if $synced}
         <div class="alert alert-success alert-dismissible fade show" role="alert">
-          <strong>Схемы таблиц и карта связей успешно обновлены</strong> из базы данных (ручные настройки сохранены).
-          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <strong>Схемы таблиц и карта связей успешно обновлены</strong> из базы данных (ручные настройки сохранены).
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
         {/if}
-
         {* Блок 2: Заголовок и фильтр карточек *}
         <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 my-2 py-2">
             <form method="post" action="/dev/schema-map/sync" class="d-inline">
@@ -32,24 +27,18 @@
                     ↻ Пересинхронизировать схемы
                 </button>
             </form>
-
             <div class="ms-5" style="width: 280px;">
                 <input type="search" id="tableFilter" class="form-control form-control-sm" placeholder="Фильтр по названию таблицы...">
             </div>
         </div>
-
         {* Сетка карточек таблиц на Bootstrap Grid *}
         {block TABLES_GRID}
         {include file="dev/TABLES_GRID.tpl.html" }
         {/block}
-
-
     </div>
-
-
 </div>
 {/block}
 {block SCRIPTS}
 {$smarty.block.parent}
-<script type="module" src="/lib/js/schema_map.js" nonce="{$csp_nonce}"></script>
+<script type="module" src="/lib/js/schema_map.js" nonce="{$nonce}"></script>
 {/block}
