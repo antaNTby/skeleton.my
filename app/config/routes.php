@@ -23,22 +23,21 @@ use flight\net\Router;
 
 $router->post( '/api/control/save', [SmartyControlController::class, 'saveField'] );
 
-$router->get( '/dev/relations', [RelationVisualizerController::class, 'index'] );
+Flight::route( 'GET /dev/relations', [RelationVisualizerController::class, 'index'] );
 $router->post( '/dev/relations/save', [RelationVisualizerController::class, 'save'] );
 $router->post( '/dev/relations/delete', [RelationVisualizerController::class, 'delete'] );
 $router->post( '/dev/relations/sync', [RelationVisualizerController::class, 'sync'] );
-$router->post( '/dev/schema-map/reset-controls', [SchemaVisualizerController::class, 'resetControls'] );
 
 Flight::route( 'GET /dev/schema-map', [SchemaVisualizerController::class, 'index'] );
-Flight::route( 'GET /dev/schema-diagram', [SchemaVisualizerController::class, 'diagram'] );
 Flight::route( 'GET /dev/schema-map/clear-cache', [SchemaVisualizerController::class, 'clearSchemasCache'] );
-
-Flight::route( 'POST /dev/schema-map/sync', [SchemaVisualizerController::class, 'sync'] );
-Flight::route( 'POST /dev/schema-map/sync-table', [SchemaVisualizerController::class, 'syncTable'] );
-Flight::route( 'POST /dev/schema-map/update', [SchemaVisualizerController::class, 'update'] );
-
+$router->post( '/dev/schema-map/sync', [SchemaVisualizerController::class, 'sync'] );
+$router->post( '/dev/schema-map/sync-table', [SchemaVisualizerController::class, 'syncTable'] );
+$router->post( '/dev/schema-map/update', [SchemaVisualizerController::class, 'update'] );
+$router->post( '/dev/schema-map/reset-controls', [SchemaVisualizerController::class, 'resetControls'] );
 $router->post( '/dev/schema-map/comments-from-db', [SchemaVisualizerController::class, 'commentsFromDb'] );
 $router->post( '/dev/schema-map/comments-to-db', [SchemaVisualizerController::class, 'commentsToDb'] );
+
+Flight::route( 'GET /dev/schema-diagram', [SchemaVisualizerController::class, 'diagram'] );
 
 Flight::route( 'GET /MySubs/@table', [MySubModelController::class, 'index'] );
 Flight::route( 'GET /MySubs/@table/create', [MySubModelController::class, 'create'] );

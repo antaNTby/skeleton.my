@@ -13,6 +13,17 @@ return array (
       'display_field' => 'username',
     ),
   ),
+  'invoices' => 
+  array (
+    'contracts' => 
+    array (
+      'type' => 'hasMany',
+      'source' => 'implicit_id',
+      'table' => 'contracts',
+      'foreign_key' => 'invoice_id',
+      'owner_key' => 'id',
+    ),
+  ),
   'users' => 
   array (
     'audit_logs' => 

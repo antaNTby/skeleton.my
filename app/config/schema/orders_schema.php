@@ -84,15 +84,8 @@ return array (
   ),
   'comments' => 
   array (
-    'id' => 'id',
     'seller_id' => 'Компания-продавец',
     'buyer_id' => 'Компания-покупатель',
-    'status' => 'status',
-    'total_amount' => 'total_amount',
-    'currency' => 'currency',
-    'description' => 'description',
-    'created_at' => 'created_at',
-    'updated_at' => 'updated_at',
   ),
   'labels' => 
   array (

@@ -51,7 +51,6 @@ return array (
     'sort_order' => 'input_text',
     'created_at' => 'input_datetime',
     'updated_at' => 'input_datetime',
-    'deleted_at' => 'input_datetime',
   ),
   'company_bank_accounts' => 
   array (

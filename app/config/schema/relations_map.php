@@ -47,6 +47,22 @@ return array (
       'foreign_key' => 'company_id',
       'owner_key' => 'id',
     ),
+    'contracts_as_buyer' => 
+    array (
+      'type' => 'hasMany',
+      'source' => 'foreign_key',
+      'table' => 'contracts',
+      'foreign_key' => 'buyer_id',
+      'owner_key' => 'id',
+    ),
+    'contracts_as_seller' => 
+    array (
+      'type' => 'hasMany',
+      'source' => 'foreign_key',
+      'table' => 'contracts',
+      'foreign_key' => 'seller_id',
+      'owner_key' => 'id',
+    ),
     'invoices_as_buyer' => 
     array (
       'type' => 'hasMany',
@@ -118,6 +134,14 @@ return array (
   ),
   'invoices' => 
   array (
+    'contracts' => 
+    array (
+      'type' => 'hasMany',
+      'source' => 'foreign_key',
+      'table' => 'contracts',
+      'foreign_key' => 'invoice_id',
+      'owner_key' => 'id',
+    ),
     'buyer' => 
     array (
       'type' => 'belongsTo',

@@ -33,6 +33,7 @@ class RelationVisualizerController extends BaseController
 
         $this->app->renderSmarty( 'dev/relations_map', [
             'pageTitle'    => 'Управление связями БД',
+            'pageIcon'     => '<i class="bi bi-link"></i>',
             'tablesMeta'   => $tablesMeta,
             'tablesJson'   => json_encode( $tablesMeta, JSON_UNESCAPED_UNICODE ),
             'allRelations' => $allRelations,

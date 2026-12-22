@@ -427,7 +427,7 @@ $controls = $this->controlsManager->buildForTable(
     fieldOverrides: $subModel->getFieldOverrides(),
     defaultInlineSave: true
 );
-Используйте код с осторожностью.
+
 2. Точечно для отдельных полей в модели (через getFieldOverrides()):php
 public function getFieldOverrides(): array
 {

@@ -59,8 +59,8 @@ class SchemaVisualizerController extends BaseController
         }
 
         $this->app->renderSmarty( 'dev/schema_map', [
-            'pageTitle'       => 'Визуализация схемы БД и связей',
-
+            'pageTitle'       => 'Cхемы полей БД',
+            'pageIcon'        => '<i class="bi bi-database"></i>',
             'mermaidCode'     => $this->buildMermaidDiagram( $schemas, $this->relationManager->all() ),
 
             'tables'          => $tables,
@@ -153,7 +153,8 @@ class SchemaVisualizerController extends BaseController
 
         }
         $this->app->renderSmarty( 'dev/schema_diagram', [
-            'pageTitle'   => 'Визуализация схемы БД и связей',
+            'pageTitle'   => 'ER-диаграмма базы данных',
+            'pageIcon'    => '<i class="bi bi-diagram-3"></i>',
             'mermaidCode' => $this->buildMermaidDiagram( $schemas, $this->relationManager->all() ),
             'tables'      => $tables,
             'totalTables' => count( $tables ),

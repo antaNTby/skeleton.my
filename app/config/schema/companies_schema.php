@@ -5,7 +5,7 @@ return array (
   array (
     'name' => 'companies',
     'primaryKey' => 'id',
-    'fieldsList' => 'id,opf_id,name,full_name,unp,okpo,legal_address,status,dir_name_nom,dir_name_gen,bank_credits,contact_info,is_actual,note,admin_note,sort_order,created_at,updated_at,deleted_at',
+    'fieldsList' => 'id,opf_id,name,full_name,unp,okpo,legal_address,status,dir_name_nom,dir_name_gen,bank_credits,contact_info,is_actual,note,admin_note,sort_order,created_at,updated_at',
   ),
   'fields' => 
   array (
@@ -27,7 +27,6 @@ return array (
     15 => 'sort_order',
     16 => 'created_at',
     17 => 'updated_at',
-    18 => 'deleted_at',
   ),
   'displayed_fields' => 
   array (
@@ -94,7 +93,6 @@ return array (
     'sort_order' => 'int',
     'created_at' => 'string',
     'updated_at' => 'string',
-    'deleted_at' => 'string',
   ),
   'sql_types' => 
   array (
@@ -116,29 +114,24 @@ return array (
     'sort_order' => 'int unsigned',
     'created_at' => 'timestamp',
     'updated_at' => 'timestamp',
-    'deleted_at' => 'datetime',
   ),
   'comments' => 
   array (
-    'id' => 'id',
-    'opf_id' => 'ОПФ (Организационно-правовая форма)',
-    'name' => 'Краткое название (Краткое/рабочее название для интерфейса)',
-    'full_name' => 'Полное название (Полное официальное название для договоров)',
-    'unp' => 'УНП (УНП: 9 цифр. Не UNIQUE, чтобы хранить историю изменений)',
-    'okpo' => 'ОКПО (Статистический код ОКПО)',
-    'legal_address' => 'Юридический адрес (Юридический адрес)',
+    'opf_id' => 'ID из таблицы dictionary_opf',
+    'name' => 'Краткое/рабочее название для интерфейса',
+    'full_name' => 'Полное официальное название для договоров',
+    'unp' => 'УНП: 9 цифр. Не UNIQUE, чтобы хранить историю изменений',
+    'okpo' => 'Код ОКПО (статистический)',
+    'legal_address' => 'Юридический адрес',
     'status' => 'Статус деятельности (действующий/ликвидирован)',
-    'dir_name_nom' => 'ФИО имен. (Именительный падеж ФИО руководителя)',
-    'dir_name_gen' => 'ФИО род. (Родительный падеж ФИО руководителя)',
-    'bank_credits' => 'Банк (Банковские реквизитв)',
+    'dir_name_nom' => 'ФИО руководителя (Именительный падеж)',
+    'dir_name_gen' => 'ФИО руководителя (Родительный падеж)',
+    'bank_credits' => 'Сведения о банковских счетах или кредитах',
     'contact_info' => 'Телефоны, почта, ссылки',
-    'is_actual' => 'Актуальность реквизитов (1 - актуальная версия, 0 - старые реквизиты)',
+    'is_actual' => '1 - актуальная версия, 0 - старые реквизиты',
     'note' => 'Публичное примечание',
     'admin_note' => 'Скрытое примечание (только для админов)',
-    'sort_order' => 'sort order (Порядок ручной сортировки)',
-    'created_at' => 'created',
-    'updated_at' => 'updated',
-    'deleted_at' => 'deleted',
+    'sort_order' => 'Порядок ручной сортировки',
   ),
   'labels' => 
   array (
@@ -160,7 +153,6 @@ return array (
     'sort_order' => 'sort order',
     'created_at' => 'created',
     'updated_at' => 'updated',
-    'deleted_at' => 'deleted',
   ),
   'hints' => 
   array (
@@ -182,7 +174,6 @@ return array (
     'sort_order' => 'Порядок ручной сортировки',
     'created_at' => '',
     'updated_at' => '',
-    'deleted_at' => '',
   ),
   'defaults' => 
   array (
@@ -204,7 +195,6 @@ return array (
     'sort_order' => '0',
     'created_at' => 'CURRENT_TIMESTAMP',
     'updated_at' => 'CURRENT_TIMESTAMP',
-    'deleted_at' => NULL,
   ),
   'relations' => true,
 );
