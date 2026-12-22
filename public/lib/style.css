@@ -233,20 +233,28 @@ table.table-fixed-layout {
 
 input.smarty-control.form-control {
     background-color: LightYellow;
-
 }
-
 textarea.smarty-control.form-control {
     background-color: LightYellow;
-
 }
 input.smarty-control.form-control {
     background-color: LightYellow;
-
+}
+select.smarty-control.form-select {
+    background-color: LightYellow;
 }
 
-input.form-control[type="search"] {
+
+
+input.form-control {
     background-color: GhostWhite;
-
 }
-
+textarea.form-control {
+    background-color: GhostWhite;
+}
+input.form-control {
+    background-color: GhostWhite;
+}
+select.form-select {
+    background-color: GhostWhite;
+}
