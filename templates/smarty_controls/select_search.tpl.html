@@ -20,7 +20,7 @@
         <button
             type="button"
             id="{$fieldId|escape}"
-            class="btn btn-sm btn-outline-primary dropdown-toggle w-100 text-start d-flex justify-content-between align-items-center{if !isset($current_value) || $current_value === ''} text-body-dark{/if}"
+            class="btn form-control btn-sm btn-outline-primary dropdown-toggle w-100 text-start d-flex justify-content-between align-items-center{if !isset($current_value) || $current_value === ''} text-body-dark{/if}"
             data-bs-toggle="dropdown"
             aria-expanded="false"
             {if isset($disabled) && $disabled}disabled="disabled"{/if}

@@ -232,16 +232,20 @@ table.table-fixed-layout {
 }
 
 input.smarty-control.form-control {
-    background-color: LightYellow;
+    background-color: AliceBlue;
 }
 textarea.smarty-control.form-control {
-    background-color: LightYellow;
+    background-color: AliceBlue;
 }
 input.smarty-control.form-control {
-    background-color: LightYellow;
+    background-color: AliceBlue;
 }
 select.smarty-control.form-select {
-    background-color: LightYellow;
+    background-color: AliceBlue;
+}
+
+button.form-control.btn-outline-primary.dropdown-toggle {
+    background-color: AliceBlue;
 }
 
 
