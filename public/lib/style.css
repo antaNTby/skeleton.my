@@ -232,11 +232,21 @@ table.table-fixed-layout {
 }
 
 input.smarty-control.form-control {
-    background-color: AliceBlue;
+    background-color: LightYellow;
 
 }
 
 textarea.smarty-control.form-control {
-    background-color: AliceBlue;
+    background-color: LightYellow;
 
 }
+input.smarty-control.form-control {
+    background-color: LightYellow;
+
+}
+
+input.form-control[type="search"] {
+    background-color: GhostWhite;
+
+}
+
